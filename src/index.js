@@ -1,5 +1,5 @@
 // Cloudflare Worker: serves the API. Static files in ./public are served automatically.
-import { MODEL, EXTRAS, LIMITS, validateInput, buildMessages, buildExtraMessages, buildProfileMessages, parseProfile, cleanExtra, extractText, parseAnswer } from "./prompt.js";
+import { MODEL, MODELS, EXTRAS, LIMITS, validateInput, buildMessages, buildExtraMessages, buildProfileMessages, parseProfile, cleanExtra, extractText, parseAnswer } from "./prompt.js";
 import { cleanQuery, rankJobs, searchJobs, SOURCES } from "./jobs.js";
 import { checkJobUrl, extractJob, looksBlocked, FETCH_LIMITS } from "./extract.js";
 
@@ -20,7 +20,11 @@ export default {
     const url = new URL(request.url);
 
     if (url.pathname === "/api/health") {
-      return json({ ok: true, model: MODEL, mock: env.MOCK_AI === "1" });
+      return json({ ok: true, model: MODEL, backups: MODELS.slice(1).map((m) => m.id), mock: env.MOCK_AI === "1", ai: Boolean(env.AI) });
+    }
+
+    if (url.pathname === "/api/diag") {
+      return handleDiag(env);
     }
 
     if (url.pathname === "/api/fetch-job") {
@@ -78,53 +82,57 @@ async function handleGenerate(request, env) {
     return json({ code: "no_ai", error: "The AI binding is not configured." }, 500);
   }
 
-  // Up to two tries: answers can come back cut off or in an unexpected shape.
-  const messages = buildMessages(input);
-  let lastError = null;
-  let lastText = "";
-  for (let attempt = 1; attempt <= 2; attempt++) {
-    let aiResponse;
-    try {
-      aiResponse = await env.AI.run(MODEL, {
-        messages,
-        max_completion_tokens: input.language === "ar" ? 7000 : 5000,
-        temperature: attempt === 1 ? 0.4 : 0.2,
-      });
-    } catch (err) {
-      lastError = String(err && err.message ? err.message : err);
-      console.error(`Workers AI error (try ${attempt}):`, lastError);
-      if (/neuron|allocation|3036|daily/i.test(lastError)) break; // out of free quota: don't retry
-      continue;
-    }
-    const text = extractText(aiResponse);
-    const result = parseAnswer(text);
-    const finish = aiResponse?.choices?.[0]?.finish_reason;
-    if (result) {
-      if (attempt > 1) console.log("Succeeded on retry", { language: input.language });
-      return json({ result, model: MODEL, partial: finish === "length" });
-    }
-    lastText = text;
-    console.error(`Unusable answer (try ${attempt})`, {
-      language: input.language,
-      finish,
-      usage: aiResponse?.usage,
-      length: text.length,
-      start: text.slice(0, 300),
-      end: text.slice(-200),
-    });
-  }
-
-  if (lastError && /neuron|allocation|3036|rate|limit|capacity|daily/i.test(lastError)) {
-    return json({ code: "busy", error: "The free daily AI limit was reached or the model is busy. Please try again later." }, 503);
-  }
-  if (lastError && !lastText) {
-    return json({ code: "ai_error", error: "The AI model could not answer. Please try again." }, 502);
-  }
-  return json({ code: "parse_error", error: "The AI gave an unexpected answer. Please try again." }, 502);
+  const out = await askAI(env, buildMessages(input), {
+    maxTokens: input.language === "en" ? 5000 : 7000,
+    temperature: 0.4,
+    parse: parseAnswer,
+    label: `generate/${input.language}`,
+  });
+  if (out.ok) return json({ result: out.value, model: out.model, partial: out.partial });
+  return aiFailure(out);
 }
 
 const QUOTA_RE = /neuron|allocation|3036|daily/i;
 const BUSY = { code: "busy", error: "The free daily AI limit was reached or the model is busy. Please try again later." };
+
+/**
+ * Runs the prompt on each model in MODELS until one gives a usable answer.
+ * Returns { ok: true, value, model, partial } or { ok: false, quota, errors: [{ model, error }] }.
+ * Every failure is logged, so `npx wrangler tail` shows the real reason.
+ */
+async function askAI(env, messages, { maxTokens, temperature, parse, label }) {
+  const errors = [];
+  for (const m of MODELS) {
+    const short = m.id.split("/").pop();
+    let res;
+    try {
+      res = await env.AI.run(m.id, { messages, ...m.params(maxTokens, temperature) });
+    } catch (err) {
+      const msg = String(err && err.message ? err.message : err).slice(0, 300);
+      console.error(`[${label}] ${short} failed: ${msg}`);
+      errors.push({ model: short, error: msg });
+      if (QUOTA_RE.test(msg)) return { ok: false, quota: true, errors };
+      continue;
+    }
+    const text = extractText(res);
+    const value = parse(text);
+    const finish = res?.choices?.[0]?.finish_reason;
+    if (value) {
+      if (errors.length) console.log(`[${label}] answered by backup model ${short}`);
+      return { ok: true, value, model: m.id, partial: finish === "length" };
+    }
+    const why = text ? `unusable answer (finish: ${finish || "?"}, ${text.length} chars)` : `empty answer (finish: ${finish || "?"})`;
+    console.error(`[${label}] ${short}: ${why}`, { usage: res?.usage, start: text.slice(0, 200), end: text.slice(-150) });
+    errors.push({ model: short, error: why });
+  }
+  return { ok: false, quota: false, errors };
+}
+
+function aiFailure(out) {
+  const detail = out.errors.map((e) => `${e.model}: ${e.error}`).join(" | ").slice(0, 600);
+  if (out.quota || out.errors.some((e) => /rate|capacity|limit/i.test(e.error))) return json({ ...BUSY, detail }, 503);
+  return json({ code: "ai_error", error: "The AI model could not answer. Please try again.", detail }, 502);
+}
 
 async function handleExtra(request, env) {
   const raw = await request.text();
@@ -146,26 +154,41 @@ async function handleExtra(request, env) {
   }
   if (!env.AI) return json({ code: "no_ai", error: "The AI binding is not configured." }, 500);
 
-  const messages = buildExtraMessages(kind, input);
-  let lastError = null;
-  for (let attempt = 1; attempt <= 2; attempt++) {
-    try {
-      const res = await env.AI.run(MODEL, {
-        messages,
-        max_completion_tokens: EXTRAS[kind].tokens * (input.language === "en" ? 1 : 2),
-        temperature: 0.4,
-      });
-      const text = cleanExtra(extractText(res));
-      if (text.length >= 20) return json({ kind, text, partial: res?.choices?.[0]?.finish_reason === "length" });
-      console.error(`Empty extra answer (try ${attempt})`, { kind, language: input.language, finish: res?.choices?.[0]?.finish_reason });
-    } catch (err) {
-      lastError = String(err && err.message ? err.message : err);
-      console.error(`Workers AI error on extra (try ${attempt}):`, lastError);
-      if (QUOTA_RE.test(lastError)) break;
+  const out = await askAI(env, buildExtraMessages(kind, input), {
+    maxTokens: EXTRAS[kind].tokens * (input.language === "en" ? 1 : 2),
+    temperature: 0.4,
+    parse: (text) => { const t = cleanExtra(text); return t.length >= 20 ? t : null; },
+    label: `extra/${kind}/${input.language}`,
+  });
+  if (out.ok) return json({ kind, text: out.value, model: out.model, partial: out.partial });
+  return aiFailure(out);
+}
+
+// Quick self-test: asks each model for one word and reports what happened.
+// Results are cached for 5 minutes so the page can't be used to burn the free AI quota.
+async function handleDiag(env) {
+  const cache = globalThis.caches ? caches.default : null;
+  const key = new Request("https://diag.internal/v1");
+  if (cache) {
+    const hit = await cache.match(key);
+    if (hit) return new Response(hit.body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-cached": "1" } });
+  }
+  const report = { time: new Date().toISOString(), ai_binding: Boolean(env.AI), models: [] };
+  if (env.AI) {
+    for (const m of MODELS) {
+      const t0 = Date.now();
+      try {
+        const res = await env.AI.run(m.id, { messages: [{ role: "user", content: "Reply with the single word OK." }], ...m.params(50, 0) });
+        const text = extractText(res);
+        report.models.push({ model: m.id, ok: Boolean(text.trim()), ms: Date.now() - t0, reply: text.slice(0, 40), finish: res?.choices?.[0]?.finish_reason || null });
+      } catch (err) {
+        report.models.push({ model: m.id, ok: false, ms: Date.now() - t0, error: String(err && err.message ? err.message : err).slice(0, 300) });
+      }
     }
   }
-  if (lastError && /neuron|allocation|3036|rate|limit|capacity|daily/i.test(lastError)) return json(BUSY, 503);
-  return json({ code: "ai_error", error: "The AI model could not answer. Please try again." }, 502);
+  const body = JSON.stringify(report, null, 2);
+  if (cache) await cache.put(key, new Response(body, { headers: { "content-type": "application/json", "cache-control": "public, max-age=300" } }));
+  return new Response(body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 }
 
 async function handleJobs(url, env) {
@@ -210,20 +233,9 @@ async function handleProfile(request, env) {
   if (cv.length > LIMITS.cv) return json({ code: "cv_too_long", error: "The CV is too long." }, 400);
   if (env.MOCK_AI === "1") return json({ titles: ["Backend Developer", "Python Developer", "Software Engineer"], skills: ["Python", "FastAPI", "PostgreSQL", "Git", "REST APIs"] });
   if (!env.AI) return json({ code: "no_ai", error: "The AI binding is not configured." }, 500);
-  let lastError = null;
-  for (let attempt = 1; attempt <= 2; attempt++) {
-    try {
-      const res = await env.AI.run(MODEL, { messages: buildProfileMessages(cv), max_completion_tokens: 1200, temperature: 0.2 });
-      const profile = parseProfile(extractText(res));
-      if (profile) return json(profile);
-      console.error(`Unusable profile answer (try ${attempt})`);
-    } catch (err) {
-      lastError = String(err && err.message ? err.message : err);
-      console.error("Workers AI error on profile:", lastError);
-      if (QUOTA_RE.test(lastError)) return json(BUSY, 503);
-    }
-  }
-  return json({ code: "ai_error", error: "The AI model could not answer. Please try again." }, 502);
+  const out = await askAI(env, buildProfileMessages(cv), { maxTokens: 1500, temperature: 0.2, parse: parseProfile, label: "cv-profile" });
+  if (out.ok) return json(out.value);
+  return aiFailure(out);
 }
 
 async function handleFetchJob(request, env) {

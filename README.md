@@ -110,6 +110,13 @@ Then open <http://localhost:8787>.
 
 3. Wrangler prints your live address, for example `https://hiring-tracker.<your-subdomain>.workers.dev`.
 
+## Troubleshooting
+
+- Open `/api/diag` on your live site (for example `https://hiring-tracker.<your-subdomain>.workers.dev/api/diag`). It asks each AI model for one word and shows which ones work and the exact error for any that fail. The result is cached for 5 minutes.
+- Run `npx wrangler tail` in the project folder and use the app: every AI or job-site failure is logged with its real reason.
+- Error messages in the app have a small "Details" line with the server's reason.
+- The app tries Gemma 4 first (cheapest), then Mistral Small 3.1 and Llama 3.3 70B as backups.
+
 ## API
 
 `POST /api/generate`

@@ -9,13 +9,52 @@ const AR = "@@JOB_TITLE\nمطور\n@@MATCH_SCORE\n٨٠\n@@CV_BULLETS\n- نقطة
 
 test("generate retries once after an unusable answer and returns Arabic result", async () => {
   let calls = 0;
-  const env = { AI: { run: async (model, opts) => { calls++; assert.equal(opts.max_completion_tokens, 7000); return { choices: [{ message: { content: calls === 1 ? '{"cover_letter": "broken' : AR }, finish_reason: "stop" }] }; } } };
+  const seen = [];
+  const env = { AI: { run: async (model, opts) => {
+    calls++;
+    seen.push([model, opts]);
+    return { choices: [{ message: { content: calls === 1 ? '{"cover_letter": "broken' : AR }, finish_reason: "stop" }] };
+  } } };
   const res = await worker.fetch(post("/api/generate", { jobPost: job, cv, language: "ar" }), env);
   const data = await res.json();
   assert.equal(res.status, 200);
   assert.equal(calls, 2);
   assert.equal(data.result.match_score, 80);
   assert.match(data.result.cover_letter, /"فريق"/);
+  // First try is Gemma with thinking off, the backup gets max_tokens.
+  assert.equal(seen[0][0], "@cf/google/gemma-4-26b-a4b-it");
+  assert.equal(seen[0][1].max_completion_tokens, 7000);
+  assert.deepEqual(seen[0][1].chat_template_kwargs, { enable_thinking: false });
+  assert.equal(seen[1][0], "@cf/mistralai/mistral-small-3.1-24b-instruct");
+  assert.equal(seen[1][1].max_tokens, 7000);
+  assert.equal(data.model, "@cf/mistralai/mistral-small-3.1-24b-instruct");
+});
+
+test("empty Gemma answer (thinking used the budget) falls through to a backup", async () => {
+  let calls = 0;
+  const env = { AI: { run: async () => { calls++; return calls === 1 ? { choices: [{ message: { content: null }, finish_reason: "length" }] } : { response: AR }; } } };
+  const res = await worker.fetch(post("/api/generate", { jobPost: job, cv, language: "ar" }), env);
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).result.match_score, 80);
+});
+
+test("a model error is reported with its real reason", async () => {
+  const env = { AI: { run: async (model) => { throw new Error(`5007: No such model ${model}`); } } };
+  const res = await worker.fetch(post("/api/generate", { jobPost: job, cv }), env);
+  const data = await res.json();
+  assert.equal(res.status, 502);
+  assert.equal(data.code, "ai_error");
+  assert.match(data.detail, /gemma-4-26b-a4b-it: 5007: No such model/);
+  assert.match(data.detail, /llama-3.3-70b-instruct-fp8-fast/);
+});
+
+test("diag reports each model", async () => {
+  const env = { AI: { run: async (model) => { if (model.includes("llama")) throw new Error("boom"); return { choices: [{ message: { content: "OK" }, finish_reason: "stop" }] }; } } };
+  const res = await worker.fetch(new Request("https://app.test/api/diag"), env);
+  const data = await res.json();
+  assert.equal(data.ai_binding, true);
+  assert.deepEqual(data.models.map((m) => m.ok), [true, true, false]);
+  assert.equal(data.models[2].error, "boom");
 });
 
 test("generate reports busy when the free limit is used up, without retrying", async () => {
@@ -27,10 +66,14 @@ test("generate reports busy when the free limit is used up, without retrying", a
   assert.equal(calls, 1);
 });
 
-test("generate gives parse_error after two bad answers", async () => {
-  const env = { AI: { run: async () => ({ choices: [{ message: { content: "sorry" } }] }) } };
+test("generate gives ai_error with details after every model answers badly", async () => {
+  let calls = 0;
+  const env = { AI: { run: async () => { calls++; return { choices: [{ message: { content: "sorry" }, finish_reason: "stop" }] }; } } };
   const res = await worker.fetch(post("/api/generate", { jobPost: job, cv }), env);
-  assert.equal((await res.json()).code, "parse_error");
+  const data = await res.json();
+  assert.equal(data.code, "ai_error");
+  assert.match(data.detail, /unusable answer/);
+  assert.equal(calls, 3);
 });
 
 test("fetch-job reads a page, follows a safe redirect, refuses unsafe ones", async () => {

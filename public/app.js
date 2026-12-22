@@ -97,7 +97,7 @@ const T = {
     oneFailed: "One job site didn't answer, so these results may be incomplete.",
     writeApp: "Write application", saveJob: "Save", savedJob: "Saved", viewJob: "View job", via: "via",
     needCv: "Add your CV first, then I can suggest job titles.", match: "match", worldwide: "Worldwide",
-    pickTitle: "Search for:",
+    pickTitle: "Search for:", details: "Details",
   },
   ar: {
     appName: "مساعد الوظائف",
@@ -186,13 +186,13 @@ const T = {
     oneFailed: "أحد مواقع الوظائف لم يستجب، لذلك قد تكون النتائج ناقصة.",
     writeApp: "اكتب طلب التقديم", saveJob: "حفظ", savedJob: "محفوظة", viewJob: "عرض الوظيفة", via: "عبر",
     needCv: "أضف سيرتك أولاً لأقترح عليك مسميات وظيفية.", match: "تطابق", worldwide: "من أي مكان",
-    pickTitle: "ابحث عن:",
+    pickTitle: "ابحث عن:", details: "التفاصيل",
   },
 };
 
 const ERR = {
   job_too_short: "jobShort", cv_too_short: "cvShort", job_too_long: "tooLong", cv_too_long: "tooLong",
-  too_large: "tooLong", busy: "busy", ai_error: "aiError", parse_error: "aiError",
+  too_large: "tooLong", busy: "busy", ai_error: "aiError", parse_error: "aiError", jobs_failed: "jobsFailed", no_ai: "aiError",
 };
 
 const SAMPLE_CV = `Lina Mahmoud
@@ -574,7 +574,7 @@ async function callApi(body) {
   });
   let data = null;
   try { data = await res.json(); } catch { /* not JSON */ }
-  return { ok: res.ok && data && data.result, data };
+  return { ok: res.ok && data && data.result, data, res };
 }
 
 async function generate() {
@@ -586,11 +586,8 @@ async function generate() {
   startLoading();
   const body = { jobPost: state.job, cv: state.cv.text, language: state.outLang, tone: state.tone };
   try {
-    const { ok, data } = await callApi(body);
-    if (!ok) {
-      const key = data && ERR[data.code];
-      throw new Error(key ? t(key) : (data && data.error) || t("network"));
-    }
+    const { ok, data, res } = await callApi(body);
+    if (!ok) throw apiError(res, data, "network");
     state.result = data.result;
     state.resultLang = state.outLang;
     const pending = state.fromAppId && findApp(state.fromAppId);
@@ -608,7 +605,8 @@ async function generate() {
   } catch (err) {
     stopLoading();
     state.failed = true;
-    $("genErr").textContent = err.message && !/fetch|network/i.test(err.message) ? err.message : t("network");
+    $("genErr").textContent = err.detail !== undefined ? err.message : t("network");
+    $("genDetail").textContent = err.detail ? `${t("details")}: ${err.detail}` : (err.detail === undefined ? String(err.message || "") : "");
     $("failed").hidden = false;
   } finally {
     state.busy = false;
@@ -1043,14 +1041,14 @@ $("suggestBtn").addEventListener("click", async () => {
     } else {
       const res = await fetch("/api/cv-profile", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cv: state.cv.text }) });
       data = await res.json().catch(() => null);
-      if (!res.ok || !data || !data.titles) throw new Error((data && ERR[data.code] && t(ERR[data.code])) || t("aiError"));
+      if (!res.ok || !data || !data.titles) throw apiError(res, data, "aiError");
     }
     store.set("profile", { key: cvKey(state.cv.text), titles: data.titles, skills: data.skills || [] });
     renderTitleChips(data.titles);
     $("findQ").value = data.titles[0];
     findJobs();
   } catch (err) {
-    showErr("findErr", err.message || t("aiError"));
+    showErr("findErr", withDetail(err));
   } finally {
     btn.disabled = false;
     btn.textContent = t("suggest");
@@ -1079,12 +1077,12 @@ async function findJobs() {
       const params = new URLSearchParams({ q, skills: skills.join(","), worldwide: $("worldwideOnly").checked ? "1" : "0" });
       const res = await fetch("/api/jobs?" + params.toString());
       data = await res.json().catch(() => null);
-      if (!res.ok || !data || !Array.isArray(data.jobs)) throw new Error(t("jobsFailed"));
+      if (!res.ok || !data || !Array.isArray(data.jobs)) throw apiError(res, data, "jobsFailed");
     }
     lastJobs = data.jobs;
     renderJobs(data.jobs, data.failed || []);
   } catch (err) {
-    showErr("findErr", err.message || t("jobsFailed"));
+    showErr("findErr", withDetail(err));
   } finally {
     $("findLoading").hidden = true;
     $("findBtn").disabled = false;
@@ -1276,14 +1274,14 @@ async function runExtra(kind, force) {
         body: JSON.stringify({ kind, jobPost: state.job || a?.job || "", cv: state.cv?.text || "", language: state.resultLang, tone: state.tone }),
       });
       data = await res.json().catch(() => null);
-      if (!res.ok || !data || !data.text) throw new Error((data && ERR[data.code] && t(ERR[data.code])) || t("aiError"));
+      if (!res.ok || !data || !data.text) throw apiError(res, data, "aiError");
     }
     if (extraKind !== kind) return;
     $("extraText").value = data.text;
     $("extraState").textContent = "";
     if (a) { a.extras = { ...(a.extras || {}), [kind]: data.text }; updateApp(a.id, { extras: a.extras }); }
   } catch (err) {
-    $("extraState").textContent = err.message || t("aiError");
+    $("extraState").textContent = withDetail(err);
   } finally {
     document.querySelectorAll(".extra, #extraAgain").forEach((b) => { b.disabled = false; });
     renderExtras();
@@ -1312,6 +1310,19 @@ function switchLabel() {
   if (state.ui === "ar") return toArabic ? "اكتبه بالعربية" : "اكتبه بالإنجليزية";
   return toArabic ? "Write it in Arabic" : "Write it in English";
 }
+
+/** Builds an Error from a failed API answer, keeping the server's real reason for the details line. */
+function apiError(res, data, fallbackKey) {
+  const key = data && ERR[data.code];
+  const err = new Error(key ? t(key) : (data && data.error) || t(fallbackKey));
+  err.detail = [res ? `HTTP ${res.status}` : "", data && data.detail ? data.detail : !data && res ? "no JSON answer" : ""].filter(Boolean).join(" · ");
+  console.error("API error", err.message, err.detail);
+  return err;
+}
+const withDetail = (err) =>
+  err.detail === undefined
+    ? `${t("network")}\n${t("details")}: ${err.message}` // fetch itself failed (offline, blocked)
+    : err.detail ? `${err.message}\n${t("details")}: ${err.detail}` : err.message;
 
 /** Two-tap confirm inside the page (works where browser dialogs are blocked). */
 function armConfirm(btn, question, action) {

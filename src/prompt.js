@@ -1,8 +1,25 @@
 // Prompt building, input checks and output parsing.
 // Kept free of Worker-only APIs so it can be unit tested with `node --test`.
 
-// Cloudflare Workers AI model. See https://developers.cloudflare.com/workers-ai/models/
-export const MODEL = "@cf/google/gemma-4-26b-a4b-it";
+// Cloudflare Workers AI models, tried in this order. See https://developers.cloudflare.com/workers-ai/models/
+// Gemma 4 is cheapest on the free plan; the others are backups if it fails or is busy.
+export const MODELS = [
+  {
+    id: "@cf/google/gemma-4-26b-a4b-it",
+    // Thinking is on by default for this model and can use up the whole token budget
+    // (the answer then comes back empty), so it is turned off.
+    params: (maxTokens, temperature) => ({ max_completion_tokens: maxTokens, temperature, chat_template_kwargs: { enable_thinking: false } }),
+  },
+  {
+    id: "@cf/mistralai/mistral-small-3.1-24b-instruct",
+    params: (maxTokens, temperature) => ({ max_tokens: maxTokens, temperature }),
+  },
+  {
+    id: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    params: (maxTokens, temperature) => ({ max_tokens: Math.min(maxTokens, 4000), temperature }),
+  },
+];
+export const MODEL = MODELS[0].id;
 
 export const LIMITS = {
   jobPost: 8000, // characters
