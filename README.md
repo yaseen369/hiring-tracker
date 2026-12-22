@@ -1,10 +1,10 @@
 # 📝 Job Helper · مساعد الوظائف
 
-**Paste a job post and your CV. Get a tailored cover letter, stronger CV bullet points and a skills match, in English or Arabic.**
+**Find jobs from six job sites and about 190 company career pages, ranked against your CV. Then get a tailored cover letter, stronger CV points and a skills match, in English or Arabic.**
 
-الصق إعلان الوظيفة وسيرتك الذاتية، واحصل على خطاب تقديم مناسب ونقاط أقوى لسيرتك ومقارنة للمهارات، بالعربية أو الإنجليزية.
+ابحث عن وظائف من ستة مواقع ونحو 190 صفحة توظيف لشركات، مرتبة حسب سيرتك الذاتية، ثم احصل على خطاب تقديم مناسب ونقاط أقوى لسيرتك ومقارنة للمهارات، بالعربية أو الإنجليزية.
 
-🔗 **Live demo:** _add your link here after deploying, e.g. `https://hiring-tracker.<your-subdomain>.workers.dev`_
+🔗 **Live app:** https://hiring-tracker.yaseen369.workers.dev
 
 <!-- Screenshots: save them as docs/screenshot-en.png and docs/screenshot-ar.png, then remove this comment line and the one below.
 ![Job Helper in English](docs/screenshot-en.png) ![Job Helper in Arabic](docs/screenshot-ar.png)
