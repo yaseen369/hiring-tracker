@@ -39,7 +39,6 @@
         <p class="lead" data-t="heroText">Upload your CV once. Paste any job post. Get a tailored cover letter, stronger CV points and a skills check in English or Arabic.</p>
         <div class="hero-btns">
           <button class="btn primary big" id="startBtn" type="button" data-t="startBtn">Get started, it's free</button>
-          <button class="btn outline-light big" id="landingFindBtn" type="button" data-t="findJobs">Find jobs</button>
         </div>
         <ul class="trust">
           <li data-t="trust1">No sign-up</li>
@@ -69,6 +68,26 @@
       <li><b data-t="how3t">Copy and apply</b><span data-t="how3">Get your letter, CV points and an email ready to send.</span></li>
     </ol>
   </section>
+
+  <!-- ============ Choose what to do (after the CV) ============ -->
+  <main id="choose" class="app" hidden>
+    <h2 data-t="chooseTitle">What would you like to do?</h2>
+    <p class="sub" id="chooseSub" data-t="chooseSub">Your CV is ready. Pick one, and you can switch any time.</p>
+    <div class="choices">
+      <button type="button" class="choice" id="chooseFind">
+        <span class="choice-ic" aria-hidden="true">🔍</span>
+        <b data-t="chooseFindT">Find jobs for me</b>
+        <span data-t="chooseFind">Search thousands of jobs from many sites, ranked by how well they fit you.</span>
+      </button>
+      <button type="button" class="choice" id="chooseWrite">
+        <span class="choice-ic" aria-hidden="true">✍️</span>
+        <b data-t="chooseWriteT">Write an application</b>
+        <span data-t="chooseWrite">Already found a job? Paste its link or text and get a cover letter, CV points and an email.</span>
+        <small class="choice-need" id="chooseNeed" data-t="chooseNeed" hidden>Needs your CV</small>
+      </button>
+    </div>
+    <p class="choose-cv"><button type="button" class="btn link" id="chooseCvBtn" data-t="chooseCv">Change my CV</button></p>
+  </main>
 
   <!-- ============ App ============ -->
   <main id="app" class="app" hidden>
@@ -122,6 +141,7 @@
       <p class="err" id="cvErr" role="alert" hidden></p>
 
       <div class="actions">
+        <button type="button" class="btn link" id="skipCvBtn" data-t="skipCv">Skip for now</button>
         <button type="button" class="btn primary" id="toJobBtn" data-t="next">Next</button>
       </div>
     </section>
@@ -168,7 +188,7 @@
       <p class="err" id="jobErr" role="alert" hidden></p>
 
       <div class="actions">
-        <button type="button" class="btn ghost" data-go="1" data-t="back">Back</button>
+        <button type="button" class="btn ghost" id="jobBackBtn" data-t="back">Back</button>
         <button type="button" class="btn primary" id="generateBtn" data-t="generate">Write my application</button>
       </div>
 
@@ -293,6 +313,7 @@
   <main id="finder" class="app wide" hidden>
     <h2 data-t="findJobs">Find jobs</h2>
     <p class="sub" data-t="finderSub">Jobs from Remotive, Himalayas and Jobicy, sorted by how well they match you.</p>
+    <p class="note cv-hint" id="finderCvHint" hidden><span data-t="finderCvHint">Add your CV to rank jobs by your skills and get title suggestions.</span> <button type="button" class="btn link sm" id="finderAddCv" data-t="addCv">Add CV</button></p>
     <form id="findForm" class="find-form">
       <label class="sr" for="findQ" data-t="findLabel">Job title or keywords</label>
       <input id="findQ" type="search" enterkeyhint="search" data-tp="findPh" placeholder="Job title or keywords, e.g. Python developer" />

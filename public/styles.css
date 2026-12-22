@@ -501,3 +501,15 @@ html[lang="ar"] .filter-bar select { font-family: var(--ar); }
 .elsewhere .chip-link:hover { border-color: var(--blue); color: var(--blue); }
 /* Adzuna's required label: the word Adzuna, at least 116 x 23 px, linked */
 .adzuna-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 116px; min-height: 23px; padding: 2px 8px; border-radius: 4px; background: #1d2d44; color: #fff !important; font-weight: 600; font-size: 0.8rem; text-decoration: none; }
+
+/* One path: pick finding jobs or writing after the CV */
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 20px; }
+.choice { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; text-align: start; padding: 22px; border: 2px solid var(--line); border-radius: 16px; background: var(--card); color: var(--ink); font: inherit; cursor: pointer; min-height: 170px; transition: border-color .15s, transform .15s; }
+.choice:hover, .choice:focus-visible { border-color: var(--blue); transform: translateY(-2px); }
+.choice b { font-size: 1.2rem; }
+.choice span:not(.choice-ic) { color: var(--muted); }
+.choice-ic { font-size: 1.8rem; line-height: 1; }
+.choice-need { color: var(--warn); font-weight: 600; }
+.choose-cv { margin-top: 16px; }
+.cv-hint { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+#skipCvBtn { margin-inline-end: auto; }

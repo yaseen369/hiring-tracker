@@ -1,6 +1,6 @@
 // Service worker: lets the app install on phones and open offline.
 // Pages and files: network first, cached copy when offline. The API is never cached.
-const CACHE = "job-helper-v9";
+const CACHE = "job-helper-v10";
 const SHELL = ["/", "/index.html", "/styles.css", "/app.js", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", (event) => {

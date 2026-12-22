@@ -12,15 +12,20 @@ const DEMO = Boolean(window.JH_DEMO); // preview build: answers come from built-
 const T = {
   en: {
     appName: "Job Helper",
-    heroTitle: "A cover letter written for this job, in 30 seconds",
-    heroText: "Upload your CV once. Paste any job post. Get a tailored cover letter, stronger CV points and a skills check in English or Arabic.",
+    heroTitle: "Find a job and apply with a letter written for it",
+    heroText: "Add your CV once. Search thousands of jobs from many sites, then get a tailored cover letter, stronger CV points and a skills check in English or Arabic.",
     startBtn: "Get started, it's free",
     trust1: "No sign-up", trust2: "Your CV stays on your device", trust3: "English and Arabic",
     pvTitle: "Frontend Developer", pvSub: "Strong match: React, TypeScript, REST APIs",
     pvText: "Dear Hiring Team, I'm excited to apply for the Frontend Developer role. In my graduation project I built a React and TypeScript dashboard that…",
-    how1t: "Add your CV", how1: "Upload a PDF or Word file once. It's remembered on this device.",
-    how2t: "Add the job", how2: "Paste the job link or the job text from LinkedIn, Bayt, Wuzzuf or any site.",
+    how1t: "Add your CV", how1: "Upload a PDF or Word file once, or skip it. It's remembered on this device.",
+    how2t: "Find or add a job", how2: "Search jobs that fit you, or paste a job link from LinkedIn, Bayt, Wuzzuf or any site.",
     how3t: "Copy and apply", how3: "Get your letter, CV points and an email ready to send.",
+    skipCv: "Skip for now", chooseTitle: "What would you like to do?", chooseSub: "Your CV is ready. Pick one, and you can switch any time.", chooseSubNoCv: "You can add your CV later. Pick one, and you can switch any time.",
+    chooseFindT: "Find jobs for me", chooseFind: "Search thousands of jobs from many sites, ranked by how well they fit you.",
+    chooseWriteT: "Write an application", chooseWrite: "Already found a job? Paste its link or text and get a cover letter, CV points and an email.",
+    chooseNeed: "Needs your CV", chooseCv: "Change my CV", addCvFirst: "Add your CV first so the letter can be written about you.",
+    finderCvHint: "Add your CV to rank jobs by your skills and get title suggestions.", addCv: "Add CV",
     step1: "Your CV", step2: "The job", step3: "Results",
     cvTitle: "Add your CV", cvSub: "It's only used to write your application and is never stored on our server.",
     dropTitle: "Drop your CV here or tap to choose", dropHint: "PDF, Word (.docx) or text file",
@@ -111,14 +116,19 @@ const T = {
   },
   ar: {
     appName: "مساعد الوظائف",
-    heroTitle: "خطاب تقديم مكتوب لهذه الوظيفة خلال 30 ثانية",
-    heroText: "ارفع سيرتك الذاتية مرة واحدة، والصق أي إعلان وظيفة، واحصل على خطاب تقديم مناسب ونقاط أقوى لسيرتك ومقارنة للمهارات بالعربية أو الإنجليزية.",
+    heroTitle: "اعثر على وظيفة وقدّم بخطاب مكتوب لها",
+    heroText: "أضف سيرتك الذاتية مرة واحدة، وابحث في آلاف الوظائف من مواقع كثيرة، ثم احصل على خطاب تقديم مناسب ونقاط أقوى لسيرتك ومقارنة للمهارات بالعربية أو الإنجليزية.",
     startBtn: "ابدأ مجاناً",
     trust1: "بدون تسجيل", trust2: "سيرتك تبقى على جهازك", trust3: "عربي وإنجليزي",
     pvTitle: "مطور واجهات أمامية", pvSub: "تطابق قوي: React و TypeScript و REST",
     pvText: "السادة فريق التوظيف، يسعدني التقدم لوظيفة مطور الواجهات الأمامية. في مشروع تخرجي بنيت لوحة تحكم باستخدام React و TypeScript…",
-    how1t: "أضف سيرتك", how1: "ارفع ملف PDF أو Word مرة واحدة، ونحفظه على هذا الجهاز.",
-    how2t: "أضف الوظيفة", how2: "الصق رابط الوظيفة أو نصها من لينكدإن أو بيت أو وظّف أو أي موقع.",
+    how1t: "أضف سيرتك", how1: "ارفع ملف PDF أو Word مرة واحدة أو تخطَّ هذه الخطوة، ونحفظه على هذا الجهاز.",
+    how2t: "ابحث أو أضف وظيفة", how2: "ابحث عن وظائف تناسبك، أو الصق رابط وظيفة من لينكدإن أو بيت أو وظّف أو أي موقع.",
+    skipCv: "تخطَّ الآن", chooseTitle: "ماذا تريد أن تفعل؟", chooseSub: "سيرتك جاهزة. اختر ما تريد، ويمكنك التبديل في أي وقت.", chooseSubNoCv: "يمكنك إضافة سيرتك لاحقاً. اختر ما تريد، ويمكنك التبديل في أي وقت.",
+    chooseFindT: "ابحث لي عن وظائف", chooseFind: "ابحث في آلاف الوظائف من مواقع كثيرة، مرتبة حسب مدى مناسبتها لك.",
+    chooseWriteT: "اكتب طلب تقديم", chooseWrite: "وجدت وظيفة بالفعل؟ الصق رابطها أو نصها واحصل على خطاب تقديم ونقاط للسيرة ورسالة بريد.",
+    chooseNeed: "تحتاج سيرتك", chooseCv: "تغيير سيرتي", addCvFirst: "أضف سيرتك أولاً ليُكتب الخطاب عنك.",
+    finderCvHint: "أضف سيرتك لترتيب الوظائف حسب مهاراتك واقتراح مسميات وظيفية.", addCv: "أضف السيرة",
     how3t: "انسخ وقدّم", how3: "احصل على الخطاب ونقاط السيرة ورسالة بريد جاهزة للإرسال.",
     step1: "سيرتك", step2: "الوظيفة", step3: "النتيجة",
     cvTitle: "أضف سيرتك الذاتية", cvSub: "نستخدمها فقط لكتابة طلبك، ولا تُحفظ على خادمنا.",
@@ -304,6 +314,7 @@ $("langBtn").addEventListener("click", () => {
 });
 /** Lists built in code (jobs, tracker, the open job, the result's Apply) need redrawing in the new language. */
 function relabelLists() {
+  if (!$("choose").hidden) $("chooseSub").textContent = t(hasCv() ? "chooseSub" : "chooseSubNoCv");
   if (lastJobs.length) renderJobs();
   if (!$("tracker").hidden) renderTracker();
   if (state.result && !$("result").hidden) renderResultApply();
@@ -315,6 +326,8 @@ function relabelLists() {
 /* ------------------------------------------------------------------ */
 function showLanding() {
   $("landing").hidden = false;
+  $("finderBtn").hidden = true; // one way in from the first page: Get started
+  $("choose").hidden = true;
   $("app").hidden = true;
   $("tracker").hidden = true;
   $("finder").hidden = true;
@@ -326,6 +339,7 @@ function go(step) {
   if (step === 3 && !state.result && !state.busy && !state.failed) step = hasCv() ? 2 : 1;
   state.step = step;
   $("landing").hidden = true;
+  $("choose").hidden = true;
   $("tracker").hidden = true;
   $("finder").hidden = true;
   $("app").hidden = false;
@@ -346,7 +360,7 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-go]");
   if (b && !b.disabled) go(Number(b.dataset.go));
 });
-$("startBtn").addEventListener("click", () => { store.set("seen", true); go(hasCv() ? 2 : 1); });
+$("startBtn").addEventListener("click", () => { store.set("seen", true); $("finderBtn").hidden = false; if (hasCv()) showChoose(); else go(1); });
 $("homeLink").addEventListener("click", (e) => { e.preventDefault(); if (state.busy) return; showLanding(); });
 
 /* ------------------------------------------------------------------ */
@@ -477,7 +491,7 @@ $("toJobBtn").addEventListener("click", () => {
   showErr("cvErr", "");
   $("cvTextWrap").hidden = true;
   store.set("seen", true);
-  go(2);
+  showChoose();
 });
 
 /* ------------------------------------------------------------------ */
@@ -922,9 +936,34 @@ function renderStatus() {
 $("rStatus").addEventListener("change", (e) => { if (state.currentId) { updateApp(state.currentId, { status: e.target.value }); toast(t("updated")); renderRecent(); } });
 
 let filter = "all";
+/** After the CV (or skipping it): one screen to pick finding jobs or writing an application. */
+function showChoose() {
+  if (state.busy) return;
+  store.set("seen", true);
+  $("landing").hidden = true;
+  $("app").hidden = true;
+  $("tracker").hidden = true;
+  $("finder").hidden = true;
+  $("choose").hidden = false;
+  $("chooseSub").textContent = t(hasCv() ? "chooseSub" : "chooseSubNoCv");
+  $("chooseNeed").hidden = hasCv();
+  $("finderBtn").hidden = false;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+$("chooseFind").addEventListener("click", showFinder);
+$("chooseWrite").addEventListener("click", () => {
+  if (hasCv()) { go(2); return; }
+  go(1);
+  showErr("cvErr", t("addCvFirst"));
+});
+$("chooseCvBtn").addEventListener("click", () => go(1));
+$("skipCvBtn").addEventListener("click", () => { showErr("cvErr", ""); $("cvTextWrap").hidden = true; showChoose(); });
+$("jobBackBtn").addEventListener("click", showChoose);
+
 function showTracker() {
   if (state.busy) return;
   $("landing").hidden = true;
+  $("choose").hidden = true;
   $("app").hidden = true;
   $("finder").hidden = true;
   $("tracker").hidden = false;
@@ -1073,9 +1112,11 @@ function showFinder() {
   if (state.busy) return;
   renderAttribution();
   $("landing").hidden = true;
+  $("choose").hidden = true;
   $("app").hidden = true;
   $("tracker").hidden = true;
   $("finder").hidden = false;
+  $("finderCvHint").hidden = hasCv();
   const prof = profileForCv();
   if (prof && !$("titleChips").childElementCount) renderTitleChips(prof.titles);
   if (!$("findQ").value && prof) $("findQ").value = prof.titles[0] || "";
@@ -1624,7 +1665,7 @@ function useJob(text, url, appId) {
 }
 
 $("finderBtn").addEventListener("click", showFinder);
-$("landingFindBtn").addEventListener("click", () => { store.set("seen", true); showFinder(); });
+$("finderAddCv").addEventListener("click", () => go(1));
 
 function demoJobs() {
   const now = Date.now();
@@ -1902,6 +1943,6 @@ updateCount();
 setSeg("outLang", state.outLang);
 setSeg("tone", state.tone);
 applyLang();
-if (hasCv()) go(2);
+if (hasCv()) showChoose();
 else if (store.get("seen", false)) go(1);
 else showLanding();

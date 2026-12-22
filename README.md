@@ -142,6 +142,16 @@ Most open sources list remote jobs. These three add on-site jobs and the big job
 
 Left out on purpose: We Work Remotely (its terms don't allow job search services), scraping LinkedIn or Indeed (not allowed; use the buttons or JSearch instead), Careerjet (needs each visitor's IP address), SmartRecruiters (its posting API now needs a key from each company).
 
+## Automatic deploys from GitHub
+
+`.github/workflows/deploy.yml` runs the tests on every push to `main` and, when they pass, deploys to Cloudflare. It needs two repository secrets, set once:
+
+1. In Cloudflare: My Profile > API Tokens > Create Token > use the **Edit Cloudflare Workers** template > Create, and copy the token.
+2. Copy your **Account ID** from the Workers & Pages overview page in Cloudflare.
+3. In GitHub: the repo's Settings > Secrets and variables > Actions > New repository secret. Add `CLOUDFLARE_API_TOKEN` with the token and `CLOUDFLARE_ACCOUNT_ID` with the ID.
+
+After that, every push goes live by itself. You can follow each run in the repo's Actions tab. Until the secrets exist, the tests still run and the deploy step is skipped.
+
 ## Troubleshooting
 
 - Open `/api/diag` on your live site (for example `https://hiring-tracker.<your-subdomain>.workers.dev/api/diag`). It asks each AI model for one word and runs one search on each job site, then shows which ones work and the exact error for any that fail. The result is cached for 5 minutes.
