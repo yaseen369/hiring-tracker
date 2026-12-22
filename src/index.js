@@ -36,6 +36,10 @@ export default {
       return handleJobs(url, env);
     }
 
+    if (url.pathname === "/api/sources") {
+      return json({ sources: activeSources(env).map((id) => ({ id, name: SOURCES[id].name, home: SOURCES[id].home })) });
+    }
+
     if (url.pathname === "/api/cv-profile") {
       if (request.method !== "POST") return json({ error: "Use POST." }, 405);
       return handleProfile(request, env);
@@ -210,6 +214,9 @@ async function handleJobs(url, env) {
   const skills = String(url.searchParams.get("skills") || "").split(",").map((x) => x.trim()).filter(Boolean).slice(0, 15);
   const location = cleanQuery(url.searchParams.get("location"));
   const sources = activeSources(env).map((id) => ({ id, name: SOURCES[id].name, home: SOURCES[id].home }));
+  // The page asks each site in its own request, so one slow site never holds up the others.
+  const one = url.searchParams.get("source");
+  if (one && !activeSources(env).includes(one)) return json({ code: "bad_request", error: "Unknown job site." }, 400);
 
   if (env.MOCK_AI === "1") {
     const now = Date.now();
@@ -219,11 +226,12 @@ async function handleJobs(url, env) {
       { ...base, id: "himalayas-2", source: "himalayas", title: "Senior Backend Engineer", company: "Sample Co", location: "Europe", worldwide: false, workplace: "remote", type: "full-time", level: "senior", salary: "USD 40,000–55,000 / year", posted: now - 9 * 86400000, url: "https://himalayas.app/jobs", apply: "https://himalayas.app/jobs", excerpt: "Node.js and PostgreSQL backend role. (Sample job from mock mode.)", text: "Senior Backend Engineer at Sample Co. Node.js, PostgreSQL, Docker. (Sample job from mock mode.)" },
       { ...base, id: "jobicy-3", source: "jobicy", title: "Python Developer (Contract)", company: "Gamma", location: "Anywhere", worldwide: true, workplace: "remote", type: "contract", level: "", salary: "", posted: now - 2 * 86400000, url: "https://jobicy.com/jobs/3", apply: "https://jobicy.com/jobs/3", excerpt: "Short contract building Python scripts. (Sample job from mock mode.)", text: "Python Developer contract at Gamma. Python, Flask. (Sample job from mock mode.)" },
     ];
-    return json({ jobs: rankJobs([sample], { skills, query }), failed: [], counts: { remotive: 1, himalayas: 1, jobicy: 1 }, sources });
+    const pick = one ? sample.filter((j) => j.source === one) : sample;
+    return json({ jobs: rankJobs([pick], { skills, query }), failed: [], counts: { [one || "all"]: pick.length }, sources });
   }
 
   try {
-    const { lists, failed, counts } = await searchJobs(query, { cache: globalThis.caches ? caches.default : null, env, location });
+    const { lists, failed, counts } = await searchJobs(query, { cache: globalThis.caches ? caches.default : null, env, location, only: one ? [one] : null });
     if (failed.length) console.error("Job sources failed", failed);
     if (!lists.length) {
       return json({ code: "jobs_failed", error: "The job sites didn't answer. Please try again in a minute.", detail: failed.map((f) => `${f.source}: ${f.error}`).join(" | "), sources }, 502);

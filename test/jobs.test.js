@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fromRemotive, fromHimalayas, fromJobicy, fromJooble, rankJobs, scoreJob, cleanQuery, searchJobs, levelOf, jobTypeOf, activeSources } from "../src/jobs.js";
+import { fromRemotive, fromHimalayas, fromJobicy, fromJooble, fromRemoteOK, fromArbeitnow, fromHN, matchesQuery, rankJobs, scoreJob, cleanQuery, searchJobs, levelOf, jobTypeOf, activeSources } from "../src/jobs.js";
 import worker from "../src/index.js";
 
 const remotiveJob = {
@@ -52,6 +52,20 @@ export const jobicyJob = {
   jobExcerpt: "Analyse data with SQL and Python.", jobDescription: "<p>Analyse data with <strong>SQL</strong> and Python.</p>",
   pubDate: "2026-12-21 08:00:00", salaryMin: 30000, salaryMax: 40000, salaryCurrency: "USD", salaryPeriod: "yearly",
 };
+const remoteokFeed = [
+  { legal: "API Terms of Service: please link back to the job on Remote OK and credit Remote OK as the source." },
+  { id: "501", slug: "remote-junior-python-developer-acme-501", epoch: 1797800000, date: "2026-12-20T10:00:00+00:00", company: "Acme", position: "Junior Python Developer", tags: ["python", "backend"], description: "<p>Python and Django.</p>", location: "Worldwide", salary_min: 40000, salary_max: 60000, url: "https://remoteok.com/remote-jobs/remote-junior-python-developer-acme-501" },
+  { id: "502", slug: "designer-502", position: "Product Designer", company: "Beta", tags: ["design"], description: "<p>Figma.</p>", location: "", date: "2026-12-19T10:00:00+00:00", url: "https://remoteok.com/remote-jobs/designer-502" },
+];
+const arbeitnowFeed = { data: [
+  { slug: "python-developer-berlin-1", company_name: "Gamma GmbH", title: "Python Developer", description: "<p>Python, Django, on-site in Berlin.</p>", remote: false, url: "https://www.arbeitnow.com/jobs/companies/gamma/python-developer-berlin-1", tags: ["Python"], job_types: ["full time"], location: "Berlin", created_at: 1797700000 },
+  { slug: "sales-2", company_name: "Delta", title: "Sales Manager", description: "<p>Sales.</p>", remote: true, url: "https://www.arbeitnow.com/jobs/companies/delta/sales-2", tags: [], job_types: [], location: "Munich", created_at: 1797600000 },
+] };
+const hnStories = { hits: [{ objectID: "4242", title: "Ask HN: Who is hiring? (December 2026)" }] };
+const hnComments = { hits: [
+  { objectID: "4300", parent_id: 4242, created_at_i: 1797750000, comment_text: "Acme Robotics | Junior Backend Engineer | Remote (Worldwide) | $60k-$80k<p>We use Python and Postgres. Apply: jobs@example.com" },
+  { objectID: "4301", parent_id: 4300, created_at_i: 1797750100, comment_text: "Is this still open?" },
+] };
 const joobleJob = { id: 99, title: "<b>Python</b> Developer", location: "Cairo, Egypt", snippet: "On-site role in Cairo. Python, Django.", salary: "15000 EGP", source: "x", type: "Full-time", link: "https://jooble.org/desc/99", company: "Nile Soft", updated: "2026-12-20T10:00:00.000" };
 
 test("normalises Jobicy and Jooble jobs and classifies them", () => {
@@ -69,8 +83,29 @@ test("normalises Jobicy and Jooble jobs and classifies them", () => {
   assert.equal(levelOf("Senior Engineer"), "senior");
   assert.equal(levelOf("Software Engineer"), "");
   assert.equal(jobTypeOf("part_time"), "part-time");
-  assert.deepEqual(activeSources({}), ["remotive", "himalayas", "jobicy"]);
-  assert.deepEqual(activeSources({ JOOBLE_KEY: "k" }), ["remotive", "himalayas", "jobicy", "jooble"]);
+  assert.deepEqual(activeSources({}), ["remotive", "himalayas", "jobicy", "remoteok", "arbeitnow", "hn"]);
+  assert.deepEqual(activeSources({ JOOBLE_KEY: "k" }).slice(-1), ["jooble"]);
+});
+
+test("normalises Remote OK, Arbeitnow and Hacker News jobs", () => {
+  const r = fromRemoteOK(remoteokFeed[1]);
+  assert.equal(r.url, "https://remoteok.com/remote-jobs/remote-junior-python-developer-acme-501");
+  assert.equal(r.apply, r.url);
+  assert.equal(r.level, "entry");
+  assert.equal(r.salary, "USD 40,000–60,000 / year");
+  const a = fromArbeitnow(arbeitnowFeed.data[0]);
+  assert.equal(a.workplace, "onsite");
+  assert.equal(a.type, "full-time");
+  assert.equal(a.location, "Berlin");
+  const h = fromHN(hnComments.hits[0]);
+  assert.equal(h.company, "Acme Robotics");
+  assert.equal(h.title, "Junior Backend Engineer");
+  assert.equal(h.workplace, "remote");
+  assert.equal(h.worldwide, true);
+  assert.equal(h.salary, "$60k-$80k");
+  assert.equal(h.url, "https://news.ycombinator.com/item?id=4300");
+  assert.equal(matchesQuery("python developer", "Python Developer"), true);
+  assert.equal(matchesQuery("python developer", "Sales Manager"), false);
 });
 
 function fakeFetch(failHost) {
@@ -82,6 +117,10 @@ function fakeFetch(failHost) {
     if (url.includes("remotive.com")) return new Response(JSON.stringify({ "job-count": 1, jobs: [remotiveJob] }));
     if (url.includes("himalayas.app")) return new Response(JSON.stringify({ jobs: url.includes("page=1") ? [himalayasJob] : [] }));
     if (url.includes("jobicy.com")) return new Response(JSON.stringify({ jobs: [jobicyJob] }));
+    if (url.includes("remoteok.com")) return new Response(JSON.stringify(remoteokFeed));
+    if (url.includes("arbeitnow.com")) return new Response(JSON.stringify(url.includes("page=1") ? arbeitnowFeed : { data: [] }));
+    if (url.includes("search_by_date")) return new Response(JSON.stringify(hnStories));
+    if (url.includes("hn.algolia.com")) { assert.match(url, /story_4242/); return new Response(JSON.stringify(hnComments)); }
     if (url.includes("jooble.org")) { assert.equal(init.method, "POST"); assert.match(init.body, /"location":"Egypt"/); return new Response(JSON.stringify({ totalCount: 1, jobs: [joobleJob] })); }
     throw new Error("unexpected " + url);
   };
@@ -97,10 +136,10 @@ test("searchJobs queries every source, caches, and keeps going when one fails", 
   const cache = { match: async (req) => store.get(req.url)?.clone(), put: async (req, res) => { store.set(req.url, res); } };
   try {
     const first = await searchJobs("python", { cache });
-    assert.equal(first.lists.length, 2);
+    assert.equal(first.lists.length, 5);
     assert.deepEqual(first.failed.map((x) => x.source), ["himalayas"]);
     assert.match(first.failed[0].error, /503/);
-    assert.deepEqual(first.counts, { remotive: 1, jobicy: 1 });
+    assert.deepEqual(first.counts, { remotive: 1, jobicy: 1, remoteok: 1, arbeitnow: 1, hn: 1 });
     const before = f.calls.length;
     await searchJobs("python", { cache });
     assert.ok(f.calls.slice(before).every((u) => u.includes("himalayas.app"))); // cached sources not fetched again
@@ -119,7 +158,7 @@ test("diag checks every AI model and every job site", async () => {
     const res = await worker.fetch(new Request("https://app.test/api/diag"), env);
     const d = await res.json();
     assert.equal(d.models.length, 3);
-    assert.deepEqual(d.job_sites.map((j) => [j.site, j.ok]), [["Remotive", true], ["Himalayas", true], ["Jobicy", true], ["Jooble", null]]);
+    assert.deepEqual(d.job_sites.map((j) => [j.site, j.ok]), [["Remotive", true], ["Himalayas", true], ["Jobicy", true], ["Remote OK", true], ["Arbeitnow", true], ["Hacker News", true], ["Jooble", null]]);
     assert.equal(d.summary, "Everything works");
   } finally {
     globalThis.fetch = realFetch;

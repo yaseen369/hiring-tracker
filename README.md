@@ -13,7 +13,8 @@
 ## Features
 
 **Find**
-- **Find jobs:** search by job title (and optionally a country or city), or let the AI suggest titles from your CV. Jobs come from [Remotive](https://remotive.com), [Himalayas](https://himalayas.app) and [Jobicy](https://jobicy.com), plus [Jooble](https://jooble.org) if you add a free key (see below).
+- **Find jobs:** search by job title (and optionally a country or city), or let the AI suggest titles from your CV. One search asks six open job sites at once: [Remotive](https://remotive.com), [Himalayas](https://himalayas.app), [Jobicy](https://jobicy.com), [Remote OK](https://remoteok.com), [Arbeitnow](https://www.arbeitnow.com) (many on-site jobs in Europe) and the monthly [Hacker News "Who is hiring?"](https://news.ycombinator.com/submitted?id=whoishiring) thread, plus [Jooble](https://jooble.org) if you add a free key (see below). Each site is asked in its own request, results appear as they arrive, duplicates are removed, and a slow or failing site never stops the others.
+- **Left out on purpose:** We Work Remotely (its API terms don't allow job search services), LinkedIn and Indeed (no open API and scraping isn't allowed), Careerjet (it needs each visitor's IP address).
 - **Filters:** date posted, workplace (remote, hybrid, on-site), job type, experience level, worldwide only, shows salary, and sort by best match or newest. Filters run in the browser, so they're instant.
 - **Job details:** the full description, how well it matches your CV skills, an Apply link to the original post, and similar jobs.
 - **Saved searches** with a badge for jobs that are new since you last looked.
@@ -79,7 +80,7 @@ hiring-tracker/
 ├── src/
 │   ├── index.js       # Worker: /api/generate, /api/fetch-job, /api/health
 │   ├── prompt.js      # prompt, input checks, answer parsing
-│   ├── jobs.js        # job search (Remotive, Himalayas, Jobicy, Jooble), filters data, ranking, caching
+│   ├── jobs.js        # job search (7 sources), filters data, ranking, caching
 │   └── extract.js     # safe job-link reading
 ├── test/
 │   └── prompt.test.js
@@ -116,7 +117,7 @@ Then open <http://localhost:8787>.
 
 ## Optional: on-site jobs with Jooble
 
-Remotive, Himalayas and Jobicy list remote jobs. To also get on-site jobs in countries like Egypt or Saudi Arabia, you can add a free Jooble key:
+Most of the sources list remote jobs. To also get on-site jobs in countries like Egypt or Saudi Arabia, you can add a free Jooble key:
 
 1. Sign up for the REST API at [jooble.org/api/about](https://jooble.org/api/about) (pick your country's site) and read their terms. The key comes by email. The free plan allows 100 searches a day, and the app caches each search for 6 hours.
 2. In the project folder, run `npx wrangler secret put JOOBLE_KEY` and paste the key.
@@ -148,7 +149,7 @@ Returns `{ "result": { job_title, company, match_score, summary, matched_skills[
 
 `POST /api/extra` with the same fields plus `"kind": "followup" | "thankyou" | "linkedin" | "questions" | "cv"` returns `{ kind, text }`.
 
-`GET /api/jobs?q=python+developer&location=Egypt&skills=Python,FastAPI` returns ranked `{ jobs[], failed[], counts, sources[] }`. Each job has `title, company, location, worldwide, workplace, type, level, salary, posted, url, apply, match, text`.
+`GET /api/sources` lists the job sites in use. `GET /api/jobs?q=python+developer&location=Egypt&skills=Python,FastAPI&source=remotive` (leave out `source` to search all at once) returns ranked `{ jobs[], failed[], counts, sources[] }`. Each job has `title, company, location, worldwide, workplace, type, level, salary, posted, url, apply, match, text`.
 
 `POST /api/cv-profile` with `{ "cv": "…" }` returns `{ titles[], skills[] }`.
 

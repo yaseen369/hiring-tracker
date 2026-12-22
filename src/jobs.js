@@ -7,6 +7,13 @@
 //   than hourly. Cached for 1 hour.
 // - Jooble (optional) https://jooble.org/api/{key}  Only when the owner adds a free key as the JOOBLE_KEY secret; 100
 //   requests a day per key, so cached for 6 hours. Adds on-site jobs in countries like Egypt and Saudi Arabia.
+// - RemoteOK  https://remoteok.com/api              Credit Remote OK and link back to its job page (its feed's legal notice
+//   asks for this). The feed has no search, so it is fetched at most once an hour and filtered here.
+// - Arbeitnow https://www.arbeitnow.com/api/job-board-api  Free public API (paid deal only for commercial use; this app is
+//   free). No search, so the feed is fetched at most once an hour and filtered here. Mostly Europe, many on-site jobs.
+// - Hacker News "Who is hiring?" via the public HN Algolia API. Each job links to its HN comment.
+// Left out on purpose: We Work Remotely (its API terms forbid job search services and storing its data), LinkedIn and
+// Indeed (no open API, scraping not allowed), Careerjet (needs each visitor's IP address sent to it).
 // Jobs are only shown in this app, never passed on to other job boards.
 import { htmlToText } from "./extract.js";
 
@@ -14,6 +21,9 @@ export const SOURCES = {
   remotive: { name: "Remotive", home: "https://remotive.com", ttl: 12 * 3600 },
   himalayas: { name: "Himalayas", home: "https://himalayas.app", ttl: 3600 },
   jobicy: { name: "Jobicy", home: "https://jobicy.com", ttl: 3600 },
+  remoteok: { name: "Remote OK", home: "https://remoteok.com", ttl: 3600 },
+  arbeitnow: { name: "Arbeitnow", home: "https://www.arbeitnow.com", ttl: 3600 },
+  hn: { name: "Hacker News", home: "https://news.ycombinator.com", ttl: 3600 },
   jooble: { name: "Jooble", home: "https://jooble.org", ttl: 6 * 3600, needsKey: true },
 };
 
@@ -166,6 +176,88 @@ export function fromJooble(job) {
   });
 }
 
+export function fromRemoteOK(job) {
+  const text = htmlToText(job.description || "");
+  const loc = String(job.location || "").trim();
+  const page = String(job.url || (job.slug ? `https://remoteok.com/remote-jobs/${job.slug}` : SOURCES.remoteok.home));
+  const tags = Array.isArray(job.tags) ? job.tags.slice(0, 12).map(String) : [];
+  return finish({
+    id: `remoteok-${job.id}`,
+    source: "remoteok",
+    title: htmlToText(String(job.position || job.title || "")),
+    company: htmlToText(String(job.company || "")),
+    location: loc || "Worldwide",
+    worldwide: !loc || /worldwide|anywhere|global/i.test(loc),
+    workplace: "remote",
+    type: jobTypeOf(tags.join(" "), job.position || ""),
+    level: levelOf(String(job.position || ""), tags.join(" ")),
+    salary: salaryText(job.salary_min, job.salary_max, job.salary_min || job.salary_max ? "USD" : "", job.salary_min || job.salary_max ? "year" : ""),
+    posted: Date.parse(job.date) || (job.epoch ? Number(job.epoch) * 1000 : null),
+    url: page,
+    apply: page, // Remote OK asks for traffic back to its job page
+    tags,
+    text,
+  });
+}
+
+export function fromArbeitnow(job) {
+  const text = htmlToText(job.description || "");
+  const types = Array.isArray(job.job_types) ? job.job_types.join(" ") : "";
+  const remote = Boolean(job.remote);
+  return finish({
+    id: `arbeitnow-${job.slug}`,
+    source: "arbeitnow",
+    title: String(job.title || "").trim(),
+    company: String(job.company_name || "").trim(),
+    location: String(job.location || "").trim() || (remote ? "Remote" : "—"),
+    worldwide: false,
+    workplace: remote ? "remote" : workplaceOf("jooble", job.title || "", job.location || "", types),
+    type: jobTypeOf(types),
+    level: levelOf(String(job.title || ""), types),
+    salary: "",
+    posted: job.created_at ? Number(job.created_at) * 1000 : null,
+    url: String(job.url || ""),
+    apply: String(job.url || ""),
+    tags: Array.isArray(job.tags) ? job.tags.slice(0, 12).map(String) : [],
+    text,
+  });
+}
+
+/** A "Who is hiring?" comment usually starts "Company | Role | Location | Remote | Salary". */
+export function fromHN(hit) {
+  const text = htmlToText(hit.comment_text || "");
+  const first = text.split("\n")[0] || "";
+  const parts = first.split(/\s*[|·•]\s*/).map((x) => x.trim()).filter(Boolean);
+  const roleIdx = parts.findIndex((x, i) => i > 0 && /engineer|developer|scientist|designer|analyst|manager|intern|lead|architect|devops|sre|programmer|qa|ml|data|frontend|backend|full[\s-]?stack/i.test(x));
+  const title = (roleIdx > 0 ? parts[roleIdx] : parts[1] || first).slice(0, 120);
+  const locPart = parts.find((x, i) => i > 0 && i !== roleIdx && /remote|onsite|on-site|hybrid|[A-Z][a-z]+,\s?[A-Z]{2}|london|berlin|new york|sf|nyc|europe|usa|us\b|uk\b|canada|anywhere/i.test(x)) || "";
+  const remote = /remote/i.test(first);
+  return finish({
+    id: `hn-${hit.objectID}`,
+    source: "hn",
+    title: title || "Job post",
+    company: (parts[0] || "").slice(0, 80),
+    location: locPart || (remote ? "Remote" : "—"),
+    worldwide: /remote\s*\(?(worldwide|global|anywhere)/i.test(first),
+    workplace: /hybrid/i.test(first) ? "hybrid" : remote ? "remote" : "onsite",
+    type: jobTypeOf(first),
+    level: levelOf(first),
+    salary: (first.match(/[$€£]\s?\d[\d,.]*\s?[kK]?(\s?[-–]\s?[$€£]?\s?\d[\d,.]*\s?[kK]?)?/) || [""])[0],
+    posted: hit.created_at_i ? Number(hit.created_at_i) * 1000 : null,
+    url: `https://news.ycombinator.com/item?id=${encodeURIComponent(hit.objectID)}`,
+    apply: `https://news.ycombinator.com/item?id=${encodeURIComponent(hit.objectID)}`,
+    tags: [],
+    text,
+  });
+}
+
+/** True when every word of the search appears in the job's title, tags or the start of its description. */
+export function matchesQuery(q, ...fields) {
+  const hay = " " + norm(fields.join(" ")) + " ";
+  const words = norm(q).split(" ").filter((w) => w.length > 1);
+  return words.length > 0 && words.every((w) => hay.includes(w));
+}
+
 /* ---------- Ranking ---------- */
 
 const norm = (s) => String(s).toLowerCase().replace(/[^\p{L}\p{N}+#.]+/gu, " ").trim();
@@ -220,6 +312,20 @@ async function cached(cache, key, ttl, load) {
   return jobs;
 }
 
+/** Caches a whole feed's raw text (for sources without search), so the feed is fetched at most once per ttl. */
+async function cachedFeed(cache, key, ttl, url) {
+  const req = new Request("https://jobs-cache.internal/feed/" + encodeURIComponent(key));
+  if (cache) {
+    const hit = await cache.match(req);
+    if (hit) return hit.json();
+  }
+  const data = await getJson(url);
+  if (cache) {
+    await cache.put(req, new Response(JSON.stringify(data), { headers: { "content-type": "application/json", "cache-control": `public, max-age=${ttl}` } }));
+  }
+  return data;
+}
+
 async function getJson(url, init = {}) {
   const res = await fetch(url, {
     ...init,
@@ -241,6 +347,30 @@ export const LOADERS = {
     const tag = q.length >= 3 ? `&tag=${encodeURIComponent(q.slice(0, 50))}` : "";
     return getJson(`https://jobicy.com/api/jobs?count=50${tag}`).then((d) => (d.jobs || []).map(fromJobicy));
   },
+  remoteok: async (q, { cache }) => {
+    const feed = await cachedFeed(cache, "remoteok", SOURCES.remoteok.ttl, "https://remoteok.com/api");
+    return (Array.isArray(feed) ? feed : [])
+      .filter((j) => j && j.id && j.position)
+      .filter((j) => matchesQuery(q, j.position, j.company, (j.tags || []).join(" "), String(j.description || "").slice(0, 1500)))
+      .slice(0, 40)
+      .map(fromRemoteOK);
+  },
+  arbeitnow: async (q, { cache }) => {
+    const pages = await Promise.all([1, 2].map((p) => cachedFeed(cache, `arbeitnow-${p}`, SOURCES.arbeitnow.ttl, `https://www.arbeitnow.com/api/job-board-api?page=${p}`).catch((e) => (p === 1 ? Promise.reject(e) : { data: [] }))));
+    return pages
+      .flatMap((d) => d.data || [])
+      .filter((j) => matchesQuery(q, j.title, j.company_name, (j.tags || []).join(" "), String(j.description || "").slice(0, 1500)))
+      .slice(0, 40)
+      .map(fromArbeitnow);
+  },
+  hn: async (q, { cache }) => {
+    const stories = await cachedFeed(cache, "hn-whoishiring", 6 * 3600, "https://hn.algolia.com/api/v1/search_by_date?tags=story,author_whoishiring&hitsPerPage=10");
+    const story = (stories.hits || []).find((h) => /who is hiring/i.test(h.title || ""));
+    if (!story) return [];
+    const res = await getJson(`https://hn.algolia.com/api/v1/search?tags=comment,story_${encodeURIComponent(story.objectID)}&query=${encodeURIComponent(q)}&hitsPerPage=40`);
+    // Only top-level comments are job posts; replies are discussion.
+    return (res.hits || []).filter((h) => h.comment_text && String(h.parent_id) === String(story.objectID)).map(fromHN);
+  },
   jooble: (q, { location, env }) =>
     getJson(`https://${env.JOOBLE_HOST || "jooble.org"}/api/${encodeURIComponent(env.JOOBLE_KEY)}`, {
       method: "POST",
@@ -258,7 +388,7 @@ export async function searchJobs(query, { cache = null, env = {}, location = "",
   const ids = (only || activeSources(env)).filter((id) => LOADERS[id]);
   const loc = (id) => (id === "jooble" ? cleanQuery(location).toLowerCase() : "");
   const settled = await Promise.allSettled(
-    ids.map((id) => cached(cache, `${id}|${query.toLowerCase()}|${loc(id)}`, SOURCES[id].ttl, () => LOADERS[id](query, { location, env }))),
+    ids.map((id) => cached(cache, `${id}|${query.toLowerCase()}|${loc(id)}`, SOURCES[id].ttl, () => LOADERS[id](query, { location, env, cache }))),
   );
   const lists = [];
   const failed = [];

@@ -89,7 +89,7 @@ const T = {
     wipe: "Delete all my data", close: "Close", wiped: "All your data was deleted from this device.",
     confirmWipe: "Tap again to delete everything",
     updated: "Updated",
-    findJobs: "Find jobs", finderSub: "Jobs from Remotive, Himalayas and Jobicy, sorted by how well they match you.",
+    findJobs: "Find jobs", finderSub: "Jobs from many open job sites in one search, sorted by how well they match you.",
     findLabel: "Job title or keywords", findPh: "Job title or keywords, e.g. Python developer", search: "Search",
     suggest: "Suggest from my CV", suggesting: "Reading your CV…", worldwideOnly: "Worldwide only",
     searching: "Searching job boards…", jobsFrom: "Jobs from", found: "jobs found, best matches first",
@@ -97,7 +97,7 @@ const T = {
     oneFailed: "One job site didn't answer, so these results may be incomplete.",
     writeApp: "Write application", saveJob: "Save", savedJob: "Saved", viewJob: "View job", via: "via",
     needCv: "Add your CV first, then I can suggest job titles.", match: "match", worldwide: "Worldwide",
-    pickTitle: "Search for:", details: "Details",
+    pickTitle: "Search for:", details: "Details", someFailed: "Not answering right now", jobsFromN: "Jobs from",
     locLabel: "Country or city", locPh: "Country or city (optional)", saveSearch: "Save this search", searchSaved: "Search saved. New jobs will show a badge.",
     savedSearches: "Saved searches:", new: "new",
     fDate: "Date posted", any: "Any", d1: "Past 24 hours", d3: "Past 3 days", d7: "Past week", d30: "Past month",
@@ -188,7 +188,7 @@ const T = {
     wipe: "احذف كل بياناتي", close: "إغلاق", wiped: "حُذفت كل بياناتك من هذا الجهاز.",
     confirmWipe: "اضغط مرة أخرى لحذف كل شيء",
     updated: "تم التحديث",
-    findJobs: "ابحث عن وظائف", finderSub: "وظائف من Remotive و Himalayas و Jobicy مرتبة حسب مدى تطابقها معك.",
+    findJobs: "ابحث عن وظائف", finderSub: "وظائف من مواقع وظائف مفتوحة كثيرة في بحث واحد، مرتبة حسب مدى تطابقها معك.",
     findLabel: "المسمى الوظيفي أو كلمات مفتاحية", findPh: "المسمى الوظيفي أو كلمات، مثل Python developer", search: "بحث",
     suggest: "اقترح من سيرتي", suggesting: "نقرأ سيرتك…", worldwideOnly: "من أي دولة فقط",
     searching: "نبحث في مواقع الوظائف…", jobsFrom: "الوظائف من", found: "وظيفة، الأنسب أولاً",
@@ -196,7 +196,7 @@ const T = {
     oneFailed: "أحد مواقع الوظائف لم يستجب، لذلك قد تكون النتائج ناقصة.",
     writeApp: "اكتب طلب التقديم", saveJob: "حفظ", savedJob: "محفوظة", viewJob: "عرض الوظيفة", via: "عبر",
     needCv: "أضف سيرتك أولاً لأقترح عليك مسميات وظيفية.", match: "تطابق", worldwide: "من أي مكان",
-    pickTitle: "ابحث عن:", details: "التفاصيل",
+    pickTitle: "ابحث عن:", details: "التفاصيل", someFailed: "لا يستجيب الآن", jobsFromN: "الوظائف من",
     locLabel: "الدولة أو المدينة", locPh: "الدولة أو المدينة (اختياري)", saveSearch: "احفظ هذا البحث", searchSaved: "حُفظ البحث. ستظهر علامة عند وجود وظائف جديدة.",
     savedSearches: "عمليات بحث محفوظة:", new: "جديدة",
     fDate: "تاريخ النشر", any: "الكل", d1: "آخر 24 ساعة", d3: "آخر 3 أيام", d7: "آخر أسبوع", d30: "آخر شهر",
@@ -1012,8 +1012,23 @@ let lastQuery = { q: "", loc: "" };
 let newIds = new Set();
 const FILTERS = ["fDate", "fWork", "fType", "fLevel", "fWhere", "fSalary", "fSort"];
 
+async function renderAttribution() {
+  const sites = (await getSites()).filter((x) => x.id);
+  if (!sites.length) return;
+  const p = $("attrib");
+  const lead = document.createElement("span");
+  lead.textContent = t("jobsFrom") + " ";
+  const links = sites.flatMap((x, i) => {
+    const a = document.createElement("a");
+    a.href = x.home; a.target = "_blank"; a.rel = "noopener"; a.textContent = x.name;
+    return i ? [" · ", a] : [a];
+  });
+  p.replaceChildren(lead, ...links);
+}
+
 function showFinder() {
   if (state.busy) return;
+  renderAttribution();
   $("landing").hidden = true;
   $("app").hidden = true;
   $("tracker").hidden = true;
@@ -1124,17 +1139,68 @@ function applyFilters(jobs) {
   return out;
 }
 
-async function fetchJobs(q, loc) {
-  const skills = profileForCv()?.skills || [];
+let siteList = null;
+async function getSites() {
+  if (siteList) return siteList;
+  if (DEMO) return (siteList = [["remotive", "Remotive", "https://remotive.com"], ["himalayas", "Himalayas", "https://himalayas.app"], ["jobicy", "Jobicy", "https://jobicy.com"], ["remoteok", "Remote OK", "https://remoteok.com"], ["arbeitnow", "Arbeitnow", "https://www.arbeitnow.com"], ["hn", "Hacker News", "https://news.ycombinator.com"]].map(([id, name, home]) => ({ id, name, home })));
+  try {
+    const res = await fetch("/api/sources");
+    const data = await res.json();
+    if (Array.isArray(data.sources) && data.sources.length) siteList = data.sources;
+  } catch { /* fall back below */ }
+  return siteList || [{ id: "", name: "", home: "" }]; // "" = ask the server to search all sites at once
+}
+
+const dedupeKey = (j) => norm(`${j.title} ${j.company}`);
+function mergeJobs(into, more) {
+  const byKey = new Map(into.map((j) => [dedupeKey(j), j]));
+  for (const j of more) {
+    const k = dedupeKey(j);
+    const had = byKey.get(k);
+    if (!had || j.match > had.match) byKey.set(k, j);
+  }
+  return [...byKey.values()];
+}
+
+/**
+ * Asks every job site in its own request, in parallel, and calls onUpdate as each one answers,
+ * so results appear quickly and one slow or failing site never holds up the rest.
+ */
+async function fetchJobs(q, loc, onUpdate = () => {}) {
   if (DEMO) {
     await new Promise((r) => setTimeout(r, 900));
-    return demoJobs();
+    const d = demoJobs();
+    onUpdate(d.jobs, 1, 1, []);
+    return d;
   }
-  const params = new URLSearchParams({ q, skills: skills.join(","), location: loc });
-  const res = await fetch("/api/jobs?" + params.toString());
-  const data = await res.json().catch(() => null);
-  if (!res.ok || !data || !Array.isArray(data.jobs)) throw apiError(res, data, "jobsFailed");
-  return data;
+  const skills = profileForCv()?.skills || [];
+  const sites = await getSites();
+  let jobs = [];
+  const failed = [];
+  let done = 0;
+  await Promise.all(sites.map(async (site) => {
+    try {
+      const params = new URLSearchParams({ q, skills: skills.join(","), location: loc });
+      if (site.id) params.set("source", site.id);
+      const res = await fetch("/api/jobs?" + params.toString());
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data || !Array.isArray(data.jobs)) throw apiError(res, data, "jobsFailed");
+      jobs = mergeJobs(jobs, data.jobs);
+      (data.failed || []).forEach((f) => failed.push(f));
+    } catch (err) {
+      failed.push(site.id || "all");
+      console.error("Job site failed", site.id, err.message, err.detail);
+    } finally {
+      done++;
+      onUpdate(jobs, done, sites.length, failed);
+    }
+  }));
+  if (!jobs.length && failed.length === sites.length) {
+    const err = new Error(t("jobsFailed"));
+    err.detail = failed.join(", ");
+    throw err;
+  }
+  return { jobs, failed };
 }
 
 async function findJobs(opts = {}) {
@@ -1147,21 +1213,31 @@ async function findJobs(opts = {}) {
   $("moreJobs").hidden = true;
   $("jobList").replaceChildren();
   $("findBtn").disabled = true;
+  lastJobs = [];
+  lastFailed = [];
+  lastQuery = { q, loc };
+  shownCount = PAGE;
+  const ss = findSavedSearch(q, loc);
+  const seenBefore = ss && ss.seen && ss.seen.length ? new Set(ss.seen) : null;
+  newIds = new Set();
+  const progress = $("findLoading").querySelector("p");
   try {
-    const data = await fetchJobs(q, loc);
+    const data = await fetchJobs(q, loc, (jobs, done, total, failed) => {
+      lastJobs = jobs;
+      lastFailed = failed;
+      if (seenBefore) jobs.forEach((j) => { if (!seenBefore.has(j.id)) newIds.add(j.id); });
+      progress.textContent = `${t("searching")} ${done}/${total}`;
+      if (jobs.length) {
+        $("filterBar").hidden = false;
+        renderJobs();
+      }
+    });
     lastJobs = data.jobs;
-    lastFailed = data.failed || [];
-    lastQuery = { q, loc };
-    shownCount = PAGE;
+    lastFailed = data.failed;
     $("filterBar").hidden = false;
     $("saveSearchBtn").hidden = false;
-    // Mark jobs that are new since this saved search was last run.
-    const ss = findSavedSearch(q, loc);
-    newIds = new Set();
     if (ss) {
-      const seen = new Set(ss.seen || []);
-      if (ss.seen && ss.seen.length) lastJobs.forEach((j) => { if (!seen.has(j.id)) newIds.add(j.id); });
-      updateSavedSearch(ss.id, { seen: lastJobs.map((j) => j.id).slice(0, 400), lastRun: Date.now(), newCount: 0 });
+      updateSavedSearch(ss.id, { seen: lastJobs.map((j) => j.id).slice(0, 600), lastRun: Date.now(), newCount: 0 });
       renderSavedSearches();
     }
     renderJobs();
@@ -1169,12 +1245,13 @@ async function findJobs(opts = {}) {
     showErr("findErr", withDetail(err));
   } finally {
     $("findLoading").hidden = true;
+    progress.textContent = t("searching");
     $("findBtn").disabled = false;
   }
 }
 let lastFailed = [];
 
-const sourceName = (id) => ({ remotive: "Remotive", himalayas: "Himalayas", jobicy: "Jobicy", jooble: "Jooble" })[id] || id;
+const sourceName = (id) => ({ remotive: "Remotive", himalayas: "Himalayas", jobicy: "Jobicy", jooble: "Jooble", remoteok: "Remote OK", arbeitnow: "Arbeitnow", hn: "Hacker News", all: "all sites" })[id] || id;
 const workLabel = (w) => t(w === "onsite" ? "onsite" : w === "hybrid" ? "hybrid" : "remote");
 const typeLabel = (x) => ({ "full-time": t("fullTime"), "part-time": t("partTime"), contract: t("contract"), internship: t("internship") })[x] || "";
 const levelLabel = (x) => ({ entry: t("entryShort"), mid: t("mid"), senior: t("senior") })[x] || "";
@@ -1189,7 +1266,7 @@ function renderJobs() {
   info.hidden = false;
   if (!lastJobs.length) info.textContent = t("noJobs");
   else if (!jobs.length) info.textContent = t("noMatchFilters");
-  else info.textContent = `${jobs.length} ${t("found")}` + (jobs.length < lastJobs.length ? ` (${lastJobs.length - jobs.length} ${t("hiddenByFilters")})` : "") + (lastFailed.length ? ` · ${t("oneFailed")}` : "");
+  else info.textContent = `${jobs.length} ${t("found")}` + (jobs.length < lastJobs.length ? ` (${lastJobs.length - jobs.length} ${t("hiddenByFilters")})` : "") + (lastFailed.length ? ` · ${t("someFailed")}: ${lastFailed.map(sourceName).join(", ")}` : "");
   const savedUrls = new Set(apps.map((a) => a.url).filter(Boolean));
   $("jobList").replaceChildren(...jobs.slice(0, shownCount).map((job) => jobCard(job, savedUrls)));
   $("moreJobs").hidden = jobs.length <= shownCount;
@@ -1424,6 +1501,9 @@ function demoJobs() {
     mk({ id: "d3", source: "jobicy", title: "Backend Developer, Contract", company: "Gamma Studio", type: "contract", posted: now - 3 * 86400000, match: 69, url: "https://jobicy.com", apply: "https://jobicy.com", tags: ["Node.js", "PostgreSQL"], excerpt: "Three-month contract building APIs with Node.js or Python.", text: "Backend Developer contract · Gamma Studio\n\nThree months, APIs with Node.js or Python and PostgreSQL." }),
     mk({ id: "d4", source: "himalayas", title: "Software Engineer, AI Features", company: "Orbit", worldwide: false, location: "Europe, Middle East", salary: "EUR 40,000–50,000 / year", posted: now - 6 * 86400000, match: 61, url: "https://himalayas.app", apply: "https://himalayas.app", tags: ["LLM", "Docker", "AWS"], excerpt: "Integrate LLM APIs into our product, build backend services in Node.js or Python.", text: "Software Engineer, AI Features · Orbit\n\nIntegrate LLM APIs, build backend services in Node.js or Python, Docker, AWS." }),
     mk({ id: "d5", source: "remotive", title: "Senior Python Engineer", company: "Atlas Cloud", level: "senior", posted: now - 12 * 86400000, match: 55, tags: ["python", "kubernetes"], excerpt: "Lead backend services, 5+ years of Python.", text: "Senior Python Engineer · Atlas Cloud\n\nLead backend services, 5+ years of Python, Kubernetes." }),
+    mk({ id: "d7", source: "remoteok", title: "Junior Full Stack Developer", company: "Pixel Forge", posted: now - 2 * 86400000, match: 71, url: "https://remoteok.com", apply: "https://remoteok.com", salary: "USD 40,000–60,000 / year", tags: ["react", "node", "python"], excerpt: "React front end and Python APIs for a small product team.", text: "Junior Full Stack Developer · Pixel Forge\n\nReact front end, Python and Node.js APIs." }),
+    mk({ id: "d8", source: "arbeitnow", title: "Python Developer (Berlin)", company: "Gamma GmbH", worldwide: false, workplace: "onsite", location: "Berlin", posted: now - 5 * 86400000, match: 66, url: "https://www.arbeitnow.com", apply: "https://www.arbeitnow.com", tags: ["Python", "Django"], excerpt: "On-site Python role with visa sponsorship.", text: "Python Developer · Gamma GmbH\n\nOn-site in Berlin, Python and Django. Visa sponsorship available." }),
+    mk({ id: "d9", source: "hn", title: "Junior Backend Engineer", company: "Acme Robotics", posted: now - 8 * 86400000, match: 64, url: "https://news.ycombinator.com", apply: "https://news.ycombinator.com", salary: "$60k-$80k", excerpt: "Acme Robotics | Junior Backend Engineer | Remote (Worldwide) | Python and Postgres.", text: "Acme Robotics | Junior Backend Engineer | Remote (Worldwide) | $60k-$80k\n\nWe use Python and Postgres." }),
     mk({ id: "d6", source: "jobicy", title: "Python Intern", company: "Learnly", type: "internship", level: "entry", posted: now - 20 * 86400000, match: 52, url: "https://jobicy.com", apply: "https://jobicy.com", tags: ["Python"], excerpt: "Paid internship for recent graduates.", text: "Python Intern · Learnly\n\nPaid remote internship for recent graduates. Python and Git." }),
   ];
   return { jobs, failed: [] };
