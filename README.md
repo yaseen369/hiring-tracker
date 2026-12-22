@@ -1,0 +1,121 @@
+# 📝 Job Helper · مساعد الوظائف
+
+**Paste a job post and your CV. Get a tailored cover letter, stronger CV bullet points and a skills match, in English or Arabic.**
+
+الصق إعلان الوظيفة وسيرتك الذاتية، واحصل على خطاب تقديم مناسب ونقاط أقوى لسيرتك ومقارنة للمهارات، بالعربية أو الإنجليزية.
+
+🔗 **Live demo:** _add your link here after deploying, e.g. `https://hiring-tracker.<your-subdomain>.workers.dev`_
+
+<!-- Screenshots: save them as docs/screenshot-en.png and docs/screenshot-ar.png, then remove this comment line and the one below.
+![Job Helper in English](docs/screenshot-en.png) ![Job Helper in Arabic](docs/screenshot-ar.png)
+-->
+
+## Features
+
+- **Match score** from 0 to 100, with the skills you already show and the ones to work on
+- **5 to 7 CV bullet points** rewritten for the job, using only what is in your CV (no invented experience)
+- **Cover letter** in English or Modern Standard Arabic, in a professional, friendly or confident tone, editable before you copy or download it
+- **Interview tips** for the role
+- **Bilingual interface** with full right-to-left layout for Arabic, light and dark mode
+- **PDF upload**: the CV is read in the browser with pdf.js, so the file itself is never uploaded
+- **Private by design**: nothing is stored on the server; "Remember my CV" keeps it only in your own browser
+- **Free to run**: Cloudflare Workers + Workers AI free tier, no API keys, no database
+
+## How it works
+
+```
+Browser (HTML/CSS/JS, no framework)
+   │  POST /api/generate  { jobPost, cv, language, tone }
+   ▼
+Cloudflare Worker (src/index.js)
+   │  validates input, builds the prompt (src/prompt.js)
+   ▼
+Workers AI: @cf/google/gemma-4-26b-a4b-it
+   │  returns one JSON object
+   ▼
+Worker parses and cleans the JSON → browser renders the result
+```
+
+| Part | Tech |
+|---|---|
+| Front end | Vanilla JS, CSS (logical properties for RTL), pdf.js from jsDelivr |
+| Back end | Cloudflare Worker (ES modules) with static assets |
+| AI model | Google Gemma 4 26B A4B on Cloudflare Workers AI |
+| Tests | Node's built-in test runner (`node --test`) |
+
+**Cost:** the Workers free plan includes 10,000 AI "neurons" a day. One generation uses roughly 50 to 100 neurons, so about 100 to 200 free generations a day. On the free plan, going over the limit just returns a "try again later" message; you are never charged.
+
+## Project structure
+
+```
+hiring-tracker/
+├── public/            # front end (served as static files)
+│   ├── index.html
+│   ├── styles.css
+│   └── app.js
+├── src/
+│   ├── index.js       # Worker: /api/generate and /api/health
+│   └── prompt.js      # prompt, input checks, JSON parsing
+├── test/
+│   └── prompt.test.js
+├── wrangler.jsonc       # real config (uses Workers AI)
+└── wrangler.mock.jsonc  # offline config (canned answers, no login)
+```
+
+## Run it locally (Windows, macOS or Linux)
+
+You need [Node.js](https://nodejs.org) 20 or newer and [Git](https://git-scm.com).
+
+```bash
+git clone https://github.com/yaseen369/hiring-tracker.git
+cd hiring-tracker
+npm install
+npm test            # unit tests
+npm run dev:mock    # offline: canned answers, no Cloudflare account needed
+npm run dev         # real AI: asks you to log in to Cloudflare the first time
+```
+
+Then open <http://localhost:8787>.
+
+## Deploy to Cloudflare (free)
+
+1. Make a free Cloudflare account if you don't have one.
+2. In the project folder, run:
+
+   ```bash
+   npx wrangler login
+   npm run deploy
+   ```
+
+3. Wrangler prints your live address, for example `https://hiring-tracker.<your-subdomain>.workers.dev`.
+
+## API
+
+`POST /api/generate`
+
+```json
+{
+  "jobPost": "full job description",
+  "cv": "CV text",
+  "name": "optional",
+  "language": "en | ar",
+  "tone": "professional | friendly | confident"
+}
+```
+
+Returns `{ "result": { job_title, company, match_score, summary, matched_skills[], missing_skills[], cv_bullets[], cover_letter, interview_tips[] }, "model": "..." }`.
+
+`GET /api/health` returns `{ "ok": true, "model": "..." }`.
+
+## Ideas for later
+
+- Export the cover letter as a Word or PDF file
+- Save past applications (Cloudflare D1)
+- More output languages (Turkish, French)
+- Per-IP rate limiting for a busy public demo
+
+## Author
+
+**Yaseen Abdelrhman** · Software Engineering graduate (2026) · [Portfolio](https://yaseen369.github.io) · [GitHub](https://github.com/yaseen369)
+
+MIT License.

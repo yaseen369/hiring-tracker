@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Job Helper · Cover letter &amp; CV points in English or Arabic</title>
+  <meta name="description" content="Paste a job post and your CV. Get a tailored cover letter, CV bullet points and a skills match in English or Arabic. Free." />
+  <meta property="og:title" content="Job Helper · مساعد التقديم على الوظائف" />
+  <meta property="og:description" content="Tailored cover letters and CV points in English or Arabic, powered by open AI models." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📝</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">📝</span>
+      <span data-i18n="appName">Job Helper</span>
+    </div>
+    <button id="langToggle" class="ghost" type="button" aria-label="Switch language">العربية</button>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <h1 data-i18n="heroTitle">Apply smarter, in English or Arabic</h1>
+      <p data-i18n="heroText">Paste a job post and your CV. Get a matching cover letter, stronger CV points and a skills check in seconds.</p>
+    </section>
+
+    <form id="form" class="card form" novalidate>
+      <div class="grid2">
+        <label class="field">
+          <span class="label" data-i18n="jobLabel">Job post</span>
+          <textarea id="jobPost" rows="12" required data-i18n-placeholder="jobPlaceholder"
+            placeholder="Paste the full job description here…"></textarea>
+          <span class="count" id="jobCount">0</span>
+        </label>
+
+        <label class="field">
+          <span class="label-row">
+            <span class="label" data-i18n="cvLabel">Your CV</span>
+            <span class="upload">
+              <input type="file" id="cvFile" accept=".pdf,.txt,.md,application/pdf,text/plain" hidden />
+              <button type="button" class="link" id="uploadBtn" data-i18n="uploadBtn">Upload PDF</button>
+            </span>
+          </span>
+          <textarea id="cv" rows="12" required data-i18n-placeholder="cvPlaceholder"
+            placeholder="Paste your CV text, or upload a PDF…"></textarea>
+          <span class="count" id="cvCount">0</span>
+        </label>
+      </div>
+
+      <div class="options">
+        <label class="field small">
+          <span class="label" data-i18n="nameLabel">Your name (optional)</span>
+          <input id="name" type="text" maxlength="80" autocomplete="name" />
+        </label>
+
+        <fieldset class="field small">
+          <legend class="label" data-i18n="outLangLabel">Write it in</legend>
+          <div class="seg">
+            <input type="radio" name="language" id="lang-en" value="en" checked />
+            <label for="lang-en">English</label>
+            <input type="radio" name="language" id="lang-ar" value="ar" />
+            <label for="lang-ar">العربية</label>
+          </div>
+        </fieldset>
+
+        <label class="field small">
+          <span class="label" data-i18n="toneLabel">Tone</span>
+          <select id="tone">
+            <option value="professional" data-i18n="toneProfessional">Professional</option>
+            <option value="friendly" data-i18n="toneFriendly">Friendly</option>
+            <option value="confident" data-i18n="toneConfident">Confident</option>
+          </select>
+        </label>
+      </div>
+
+      <label class="remember">
+        <input type="checkbox" id="rememberCv" />
+        <span data-i18n="rememberCv">Remember my CV on this device</span>
+      </label>
+
+      <div class="actions">
+        <button id="submitBtn" class="primary" type="submit">
+          <span class="spinner" aria-hidden="true"></span>
+          <span data-i18n="generate">Generate</span>
+        </button>
+        <button id="sampleBtn" class="ghost" type="button" data-i18n="trySample">Try a sample</button>
+      </div>
+      <p id="error" class="error" role="alert" hidden></p>
+    </form>
+
+    <section id="results" class="results" hidden aria-live="polite">
+      <div class="card match">
+        <div class="ring" id="ring" style="--p:0"><span id="score">0</span></div>
+        <div>
+          <h2 id="jobTitle"></h2>
+          <p id="summary" class="muted"></p>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <h3 data-i18n="matched">Skills you match</h3>
+          <ul id="matched" class="chips ok"></ul>
+        </div>
+        <div class="card">
+          <h3 data-i18n="missing">Skills to work on</h3>
+          <ul id="missing" class="chips warn"></ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3 data-i18n="bullets">CV points for this job</h3>
+          <button class="ghost sm" type="button" data-copy="bullets" data-i18n="copy">Copy</button>
+        </div>
+        <ul id="bulletsList" class="bullets"></ul>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3 data-i18n="letter">Cover letter</h3>
+          <div class="btns">
+            <button class="ghost sm" type="button" data-copy="letter" data-i18n="copy">Copy</button>
+            <button class="ghost sm" type="button" id="downloadBtn" data-i18n="download">Download</button>
+          </div>
+        </div>
+        <textarea id="letter" rows="16" class="letter"></textarea>
+        <p class="muted small" data-i18n="editHint">You can edit the letter before copying it.</p>
+      </div>
+
+      <div class="card">
+        <h3 data-i18n="tips">Interview tips</h3>
+        <ul id="tips" class="bullets"></ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p data-i18n="privacy">Your CV is sent only to generate this answer and is not stored on the server.</p>
+    <p>
+      <span data-i18n="madeBy">Made by</span>
+      <a href="https://yaseen369.github.io" target="_blank" rel="noopener">Yaseen Abdelrhman</a>
+      · <a href="https://github.com/yaseen369/hiring-tracker" target="_blank" rel="noopener">GitHub</a>
+    </p>
+  </footer>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

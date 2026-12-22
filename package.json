@@ -1,0 +1,17 @@
+{
+  "name": "hiring-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Bilingual (English / Arabic) AI job application helper: paste a job post and your CV, get a tailored cover letter and CV bullet points. Runs on Cloudflare Workers AI's free tier.",
+  "scripts": {
+    "dev": "wrangler dev",
+    "dev:mock": "wrangler dev -c wrangler.mock.jsonc",
+    "deploy": "wrangler deploy",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "wrangler": "^4.176.2"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,9 @@
+{
+  // Offline test config: same app, no AI binding, canned answers.
+  // Run with: npm run dev:mock  (no Cloudflare login needed)
+  "name": "hiring-tracker-mock",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public" },
+  "vars": { "MOCK_AI": "1" }
+}
