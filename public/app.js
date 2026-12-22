@@ -89,6 +89,15 @@ const T = {
     wipe: "Delete all my data", close: "Close", wiped: "All your data was deleted from this device.",
     confirmWipe: "Tap again to delete everything",
     updated: "Updated",
+    findJobs: "Find jobs", finderSub: "Remote jobs from Remotive and Himalayas, sorted by how well they match you.",
+    findLabel: "Job title or keywords", findPh: "Job title or keywords, e.g. Python developer", search: "Search",
+    suggest: "Suggest from my CV", suggesting: "Reading your CV…", worldwideOnly: "Only jobs open worldwide",
+    searching: "Searching job boards…", jobsFrom: "Jobs from", found: "jobs found, best matches first",
+    noJobs: "No jobs found. Try a shorter title, like \"Python\" or \"Frontend\".", jobsFailed: "The job sites didn't answer. Please try again in a minute.",
+    oneFailed: "One job site didn't answer, so these results may be incomplete.",
+    writeApp: "Write application", saveJob: "Save", savedJob: "Saved", viewJob: "View job", via: "via",
+    needCv: "Add your CV first, then I can suggest job titles.", match: "match", worldwide: "Worldwide",
+    pickTitle: "Search for:",
   },
   ar: {
     appName: "مساعد الوظائف",
@@ -169,6 +178,15 @@ const T = {
     wipe: "احذف كل بياناتي", close: "إغلاق", wiped: "حُذفت كل بياناتك من هذا الجهاز.",
     confirmWipe: "اضغط مرة أخرى لحذف كل شيء",
     updated: "تم التحديث",
+    findJobs: "ابحث عن وظائف", finderSub: "وظائف عن بُعد من Remotive و Himalayas مرتبة حسب مدى تطابقها معك.",
+    findLabel: "المسمى الوظيفي أو كلمات مفتاحية", findPh: "المسمى الوظيفي أو كلمات، مثل Python developer", search: "بحث",
+    suggest: "اقترح من سيرتي", suggesting: "نقرأ سيرتك…", worldwideOnly: "الوظائف المتاحة من أي دولة فقط",
+    searching: "نبحث في مواقع الوظائف…", jobsFrom: "الوظائف من", found: "وظيفة، الأنسب أولاً",
+    noJobs: "لم نجد وظائف. جرّب مسمى أقصر مثل Python أو Frontend.", jobsFailed: "لم تستجب مواقع الوظائف. حاول بعد دقيقة.",
+    oneFailed: "أحد مواقع الوظائف لم يستجب، لذلك قد تكون النتائج ناقصة.",
+    writeApp: "اكتب طلب التقديم", saveJob: "حفظ", savedJob: "محفوظة", viewJob: "عرض الوظيفة", via: "عبر",
+    needCv: "أضف سيرتك أولاً لأقترح عليك مسميات وظيفية.", match: "تطابق", worldwide: "من أي مكان",
+    pickTitle: "ابحث عن:",
   },
 };
 
@@ -271,6 +289,7 @@ function showLanding() {
   $("landing").hidden = false;
   $("app").hidden = true;
   $("tracker").hidden = true;
+  $("finder").hidden = true;
   window.scrollTo(0, 0);
 }
 
@@ -280,6 +299,7 @@ function go(step) {
   state.step = step;
   $("landing").hidden = true;
   $("tracker").hidden = true;
+  $("finder").hidden = true;
   $("app").hidden = false;
   $("app").classList.toggle("wide", step === 3);
   document.querySelectorAll(".panel").forEach((p) => { p.hidden = Number(p.dataset.step) !== step; });
@@ -573,7 +593,15 @@ async function generate() {
     }
     state.result = data.result;
     state.resultLang = state.outLang;
-    state.currentId = saveApp(state.result, state.resultLang, state.job, $("jobUrl").value.trim());
+    const pending = state.fromAppId && findApp(state.fromAppId);
+    if (pending && pending.jobOnly) {
+      updateApp(pending.id, { result: state.result, lang: state.resultLang, job: state.job.slice(0, 8000), jobOnly: false });
+      state.currentId = pending.id;
+      renderRecent();
+    } else {
+      state.currentId = saveApp(state.result, state.resultLang, state.job, $("jobUrl").value.trim());
+    }
+    state.fromAppId = null;
     if (data.partial) toast(t("partial"));
     stopLoading();
     renderResult();
@@ -765,6 +793,10 @@ function ago(ts) {
 function openApp(id) {
   const a = findApp(id);
   if (!a) return;
+  if (a.jobOnly) {
+    useJob(a.job, a.url, a.id);
+    return;
+  }
   state.result = a.result;
   state.resultLang = a.lang;
   state.currentId = a.id;
@@ -829,6 +861,7 @@ function showTracker() {
   if (state.busy) return;
   $("landing").hidden = true;
   $("app").hidden = true;
+  $("finder").hidden = true;
   $("tracker").hidden = false;
   renderTracker();
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -935,6 +968,7 @@ const startNew = () => {
   updateJobCount();
   state.result = null;
   state.currentId = null;
+  state.fromAppId = null;
   go(hasCv() ? 2 : 1);
 };
 $("trackerNewBtn").addEventListener("click", startNew);
@@ -949,6 +983,217 @@ $("exportBtn").addEventListener("click", () => {
   ]));
   download("job-applications.csv", "\ufeff" + rows.map((r) => r.map(esc).join(",")).join("\r\n"), "text/csv;charset=utf-8");
 });
+
+/* ------------------------------------------------------------------ */
+/* Find jobs                                                            */
+/* ------------------------------------------------------------------ */
+let lastJobs = [];
+
+function showFinder() {
+  if (state.busy) return;
+  $("landing").hidden = true;
+  $("app").hidden = true;
+  $("tracker").hidden = true;
+  $("finder").hidden = false;
+  const prof = profileForCv();
+  if (prof && !$("titleChips").childElementCount) renderTitleChips(prof.titles);
+  if (!$("findQ").value && prof) $("findQ").value = prof.titles[0] || "";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  if (!lastJobs.length) $("findQ").focus({ preventScroll: true });
+}
+
+function cvKey(text) {
+  let h = 0;
+  for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) | 0;
+  return String(h);
+}
+function profileForCv() {
+  const p = store.get("profile", null);
+  return p && state.cv && p.key === cvKey(state.cv.text) ? p : null;
+}
+
+function renderTitleChips(titles) {
+  const box = $("titleChips");
+  const label = document.createElement("span");
+  label.className = "hint";
+  label.textContent = t("pickTitle");
+  box.replaceChildren(label, ...titles.map((title) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = title;
+    b.addEventListener("click", () => { $("findQ").value = title; findJobs(); });
+    return b;
+  }));
+  box.hidden = titles.length === 0;
+}
+
+$("suggestBtn").addEventListener("click", async () => {
+  showErr("findErr", "");
+  if (!hasCv()) { showErr("findErr", t("needCv")); return; }
+  const cached = profileForCv();
+  if (cached) { renderTitleChips(cached.titles); $("findQ").value = cached.titles[0]; findJobs(); return; }
+  const btn = $("suggestBtn");
+  btn.disabled = true;
+  btn.textContent = t("suggesting");
+  try {
+    let data;
+    if (DEMO) {
+      await new Promise((r) => setTimeout(r, 1000));
+      data = { titles: ["Backend Developer", "Python Developer", "Software Engineer"], skills: ["Python", "FastAPI", "PostgreSQL", "Git", "REST APIs"] };
+    } else {
+      const res = await fetch("/api/cv-profile", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cv: state.cv.text }) });
+      data = await res.json().catch(() => null);
+      if (!res.ok || !data || !data.titles) throw new Error((data && ERR[data.code] && t(ERR[data.code])) || t("aiError"));
+    }
+    store.set("profile", { key: cvKey(state.cv.text), titles: data.titles, skills: data.skills || [] });
+    renderTitleChips(data.titles);
+    $("findQ").value = data.titles[0];
+    findJobs();
+  } catch (err) {
+    showErr("findErr", err.message || t("aiError"));
+  } finally {
+    btn.disabled = false;
+    btn.textContent = t("suggest");
+  }
+});
+
+$("findForm").addEventListener("submit", (e) => { e.preventDefault(); findJobs(); });
+$("worldwideOnly").addEventListener("change", () => { store.set("worldwide", $("worldwideOnly").checked); if ($("findQ").value.trim()) findJobs(); });
+$("worldwideOnly").checked = store.get("worldwide", false);
+
+async function findJobs() {
+  const q = $("findQ").value.trim();
+  showErr("findErr", "");
+  if (q.length < 2) { $("findQ").focus(); return; }
+  $("findLoading").hidden = false;
+  $("findInfo").hidden = true;
+  $("jobList").replaceChildren();
+  $("findBtn").disabled = true;
+  const skills = profileForCv()?.skills || [];
+  try {
+    let data;
+    if (DEMO) {
+      await new Promise((r) => setTimeout(r, 1200));
+      data = demoJobs();
+    } else {
+      const params = new URLSearchParams({ q, skills: skills.join(","), worldwide: $("worldwideOnly").checked ? "1" : "0" });
+      const res = await fetch("/api/jobs?" + params.toString());
+      data = await res.json().catch(() => null);
+      if (!res.ok || !data || !Array.isArray(data.jobs)) throw new Error(t("jobsFailed"));
+    }
+    lastJobs = data.jobs;
+    renderJobs(data.jobs, data.failed || []);
+  } catch (err) {
+    showErr("findErr", err.message || t("jobsFailed"));
+  } finally {
+    $("findLoading").hidden = true;
+    $("findBtn").disabled = false;
+  }
+}
+
+const sourceName = (id) => (id === "remotive" ? "Remotive" : id === "himalayas" ? "Himalayas" : id);
+
+function renderJobs(jobs, failed) {
+  const info = $("findInfo");
+  info.hidden = false;
+  info.textContent = jobs.length ? `${jobs.length} ${t("found")}` + (failed.length ? ` · ${t("oneFailed")}` : "") : t("noJobs");
+  const savedUrls = new Set(apps.map((a) => a.url).filter(Boolean));
+  $("jobList").replaceChildren(...jobs.map((job) => {
+    const li = document.createElement("li");
+    li.className = "job-card";
+    const top = document.createElement("div");
+    top.className = "job-top";
+    const info = document.createElement("div");
+    info.className = "app-info";
+    const b = document.createElement("b");
+    b.textContent = job.title;
+    const meta = document.createElement("div");
+    meta.className = "job-meta";
+    [job.company, job.worldwide ? t("worldwide") : job.location, job.type, job.salary, job.posted ? ago(job.posted) : ""]
+      .filter(Boolean)
+      .forEach((x) => { const sp = document.createElement("span"); sp.textContent = x; meta.appendChild(sp); });
+    info.append(b, meta);
+    const chip = document.createElement("span");
+    chip.className = "match-chip" + (job.match >= 60 ? " hi" : "");
+    chip.textContent = `${job.match}% ${t("match")}`;
+    top.append(info, chip);
+    const ex = document.createElement("p");
+    ex.className = "job-ex";
+    ex.textContent = job.excerpt;
+    const actions = document.createElement("div");
+    actions.className = "job-actions";
+    const write = document.createElement("button");
+    write.type = "button";
+    write.className = "btn primary sm";
+    write.textContent = t("writeApp");
+    write.addEventListener("click", () => useJob(jobText(job), job.apply || job.url, null));
+    const save = document.createElement("button");
+    save.type = "button";
+    save.className = "btn ghost sm";
+    const already = savedUrls.has(job.apply) || savedUrls.has(job.url);
+    save.textContent = already ? t("savedJob") : t("saveJob");
+    save.disabled = already;
+    save.addEventListener("click", () => {
+      saveJobOnly(job);
+      save.textContent = t("savedJob");
+      save.disabled = true;
+      toast(t("saved"));
+    });
+    const view = document.createElement("a");
+    view.className = "btn ghost sm";
+    view.href = job.apply || job.url;
+    view.target = "_blank";
+    view.rel = "noopener noreferrer";
+    view.textContent = t("viewJob") + " ↗";
+    const via = document.createElement("span");
+    via.className = "via";
+    const src = document.createElement("a");
+    src.href = job.url;
+    src.target = "_blank";
+    src.rel = "noopener noreferrer";
+    src.textContent = sourceName(job.source);
+    via.append(t("via") + " ", src);
+    actions.append(write, save, view, via);
+    li.append(top, ex, actions);
+    return li;
+  }));
+}
+
+const jobText = (job) => [[job.title, job.company].filter(Boolean).join(" · "), job.location ? `Location: ${job.location}` : "", job.text].filter(Boolean).join("\n\n");
+
+function saveJobOnly(job) {
+  const id = `j${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  apps.unshift({
+    id, at: Date.now(), updatedAt: Date.now(), lang: state.ui, job: jobText(job).slice(0, 8000), url: job.apply || job.url,
+    result: { job_title: job.title, company: job.company, match_score: job.match }, status: "saved", notes: "", extras: {}, jobOnly: true, source: job.source,
+  });
+  saveApps();
+  renderRecent();
+}
+
+function useJob(text, url, appId) {
+  $("jobText").value = state.job = text;
+  $("jobUrl").value = url || "";
+  linkNote("");
+  updateJobCount();
+  state.result = null;
+  state.currentId = null;
+  state.fromAppId = appId;
+  go(hasCv() ? 2 : 1);
+}
+
+$("finderBtn").addEventListener("click", showFinder);
+$("landingFindBtn").addEventListener("click", () => { store.set("seen", true); showFinder(); });
+
+function demoJobs() {
+  const now = Date.now();
+  const jobs = [
+    { id: "d1", source: "remotive", title: "Junior Backend Developer (Python)", company: "Brightpath Labs", location: "Worldwide", worldwide: true, type: "full time", salary: "$35k – $45k", posted: now - 86400000, url: "https://remotive.com", apply: "https://remotive.com", match: 88, excerpt: "Build and maintain REST APIs in Python (FastAPI). Work with PostgreSQL, write tests and ship features with a small remote team.", text: SAMPLE_JOB },
+    { id: "d2", source: "himalayas", title: "Python Developer", company: "Nile Data", location: "Worldwide", worldwide: true, type: "Full Time", salary: "", posted: now - 2 * 86400000, url: "https://himalayas.app", apply: "https://himalayas.app", match: 74, excerpt: "Data pipelines and internal APIs with Python, Flask and PostgreSQL. Arabic speakers welcome.", text: "Python Developer · Nile Data\n\nBuild data pipelines and internal APIs with Python, Flask and PostgreSQL. Arabic is a plus." },
+    { id: "d3", source: "himalayas", title: "Software Engineer, AI Features", company: "Orbit", location: "Europe, Middle East", worldwide: false, type: "Full Time", salary: "EUR 40,000–50,000 / year", posted: now - 4 * 86400000, url: "https://himalayas.app", apply: "https://himalayas.app", match: 61, excerpt: "Integrate LLM APIs into our product, build backend services in Node.js or Python.", text: "Software Engineer, AI Features · Orbit\n\nIntegrate LLM APIs, build backend services in Node.js or Python, Docker, cloud." },
+  ];
+  return { jobs: $("worldwideOnly").checked ? jobs.filter((j) => j.worldwide) : jobs, failed: [] };
+}
 
 /* ------------------------------------------------------------------ */
 /* Keywords (applicant tracking system check)                          */

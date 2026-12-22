@@ -12,6 +12,9 @@
 
 ## Features
 
+**Find**
+- **Find jobs:** search remote jobs from [Remotive](https://remotive.com) and [Himalayas](https://himalayas.app) by job title, or let the AI suggest titles from your CV; results are ranked by how well they match your skills, with location, salary and a link to the original post. One tap writes an application for a job or saves it to your tracker. Results are cached (12 h for Remotive, 1 h for Himalayas) to respect each site's limits, and every job links back to its source as their terms ask.
+
 **Write**
 - **Three simple steps:** add your CV, add the job, get your application. Returning users skip straight to step 2.
 - **CV upload:** PDF, Word (.docx) or text, read in the browser (pdf.js and mammoth), so the file itself is never uploaded
@@ -72,6 +75,7 @@ hiring-tracker/
 ├── src/
 │   ├── index.js       # Worker: /api/generate, /api/fetch-job, /api/health
 │   ├── prompt.js      # prompt, input checks, answer parsing
+│   ├── jobs.js        # job search (Remotive, Himalayas), ranking, caching
 │   └── extract.js     # safe job-link reading
 ├── test/
 │   └── prompt.test.js
@@ -123,6 +127,10 @@ Then open <http://localhost:8787>.
 Returns `{ "result": { job_title, company, match_score, summary, matched_skills[], missing_skills[], keywords[], cv_bullets[], cover_letter, interview_tips[], email_subject, email_body }, "model": "..." }`.
 
 `POST /api/extra` with the same fields plus `"kind": "followup" | "thankyou" | "linkedin" | "questions" | "cv"` returns `{ kind, text }`.
+
+`GET /api/jobs?q=python+developer&skills=Python,FastAPI&worldwide=1` returns ranked `{ jobs[], failed[], sources[] }`.
+
+`POST /api/cv-profile` with `{ "cv": "…" }` returns `{ titles[], skills[] }`.
 
 `POST /api/fetch-job` with `{ "url": "https://…" }` returns `{ title, company, text }`. Only public http(s) links are fetched (no private or local addresses, 10 s and 2 MB limits).
 

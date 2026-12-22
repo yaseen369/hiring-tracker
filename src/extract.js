@@ -69,6 +69,7 @@ export function htmlToText(html) {
       .replace(/<!--[\s\S]*?-->/g, " ")
       .replace(/<li[^>]*>/gi, "\n- ")
       .replace(/<(br|\/p|\/div|\/h[1-6]|\/li|\/ul|\/ol|\/tr|\/section|\/article|p|div|h[1-6]|ul|ol|tr|section|article)[^>]*>/gi, "\n")
+      .replace(/<\/?(b|i|em|strong|span|a|code|u|small|sup|sub|mark)(\s[^>]*)?>/gi, "")
       .replace(/<[^>]+>/g, " "),
   )
     .replace(/[ \t\u00a0]+/g, " ")

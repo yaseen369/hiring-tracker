@@ -25,6 +25,7 @@
     </a>
     <div class="top-actions">
       <button id="installBtn" class="pill" type="button" data-t="install" hidden>Install app</button>
+      <button id="finderBtn" class="pill" type="button"><span data-t="findJobs">Find jobs</span></button>
       <button id="trackerBtn" class="pill" type="button"><span data-t="myApps">My applications</span><b id="appCount" class="count-badge" hidden></b></button>
       <button id="langBtn" class="pill" type="button">العربية</button>
     </div>
@@ -36,7 +37,10 @@
       <div class="pitch">
         <h1 data-t="heroTitle">A cover letter written for this job, in 30 seconds</h1>
         <p class="lead" data-t="heroText">Upload your CV once. Paste any job post. Get a tailored cover letter, stronger CV points and a skills check in English or Arabic.</p>
-        <button class="btn primary big" id="startBtn" type="button" data-t="startBtn">Get started, it's free</button>
+        <div class="hero-btns">
+          <button class="btn primary big" id="startBtn" type="button" data-t="startBtn">Get started, it's free</button>
+          <button class="btn outline-light big" id="landingFindBtn" type="button" data-t="findJobs">Find jobs</button>
+        </div>
         <ul class="trust">
           <li data-t="trust1">No sign-up</li>
           <li data-t="trust2">Your CV stays on your device</li>
@@ -281,6 +285,31 @@
         </div>
       </div>
     </section>
+  </main>
+
+  <!-- ============ Find jobs ============ -->
+  <main id="finder" class="app wide" hidden>
+    <h2 data-t="findJobs">Find jobs</h2>
+    <p class="sub" data-t="finderSub">Remote jobs from Remotive and Himalayas, sorted by how well they match you.</p>
+    <form id="findForm" class="linkrow find-row">
+      <label class="sr" for="findQ" data-t="findLabel">Job title or keywords</label>
+      <input id="findQ" type="search" enterkeyhint="search" data-tp="findPh" placeholder="Job title or keywords, e.g. Python developer" />
+      <button type="submit" class="btn primary" id="findBtn" data-t="search">Search</button>
+    </form>
+    <div class="find-opts">
+      <button type="button" class="btn ghost sm" id="suggestBtn" data-t="suggest">Suggest from my CV</button>
+      <label class="switch inline">
+        <input type="checkbox" id="worldwideOnly" />
+        <span class="track"></span>
+        <span data-t="worldwideOnly">Only jobs open worldwide</span>
+      </label>
+    </div>
+    <div id="titleChips" class="chips pick" hidden></div>
+    <p class="err" id="findErr" role="alert" hidden></p>
+    <div id="findLoading" class="loading small" hidden><div class="spin" aria-hidden="true"></div><p class="sub" data-t="searching">Searching job boards…</p></div>
+    <p class="sub" id="findInfo" hidden></p>
+    <ul id="jobList" class="job-list"></ul>
+    <p class="attrib"><span data-t="jobsFrom">Jobs from</span> <a href="https://remotive.com" target="_blank" rel="noopener">Remotive</a> · <a href="https://himalayas.app" target="_blank" rel="noopener">Himalayas</a></p>
   </main>
 
   <!-- ============ Tracker ============ -->

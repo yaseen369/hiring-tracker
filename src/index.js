@@ -1,5 +1,6 @@
 // Cloudflare Worker: serves the API. Static files in ./public are served automatically.
-import { MODEL, EXTRAS, validateInput, buildMessages, buildExtraMessages, cleanExtra, extractText, parseAnswer } from "./prompt.js";
+import { MODEL, EXTRAS, LIMITS, validateInput, buildMessages, buildExtraMessages, buildProfileMessages, parseProfile, cleanExtra, extractText, parseAnswer } from "./prompt.js";
+import { cleanQuery, rankJobs, searchJobs, SOURCES } from "./jobs.js";
 import { checkJobUrl, extractJob, looksBlocked, FETCH_LIMITS } from "./extract.js";
 
 const MAX_BODY_BYTES = 40_000;
@@ -25,6 +26,15 @@ export default {
     if (url.pathname === "/api/fetch-job") {
       if (request.method !== "POST") return json({ error: "Use POST." }, 405);
       return handleFetchJob(request, env);
+    }
+
+    if (url.pathname === "/api/jobs") {
+      return handleJobs(url, env);
+    }
+
+    if (url.pathname === "/api/cv-profile") {
+      if (request.method !== "POST") return json({ error: "Use POST." }, 405);
+      return handleProfile(request, env);
     }
 
     if (url.pathname === "/api/extra") {
@@ -155,6 +165,64 @@ async function handleExtra(request, env) {
     }
   }
   if (lastError && /neuron|allocation|3036|rate|limit|capacity|daily/i.test(lastError)) return json(BUSY, 503);
+  return json({ code: "ai_error", error: "The AI model could not answer. Please try again." }, 502);
+}
+
+async function handleJobs(url, env) {
+  const query = cleanQuery(url.searchParams.get("q"));
+  if (query.length < 2) return json({ code: "bad_request", error: "Type a job title or a few keywords." }, 400);
+  const skills = String(url.searchParams.get("skills") || "").split(",").map((x) => x.trim()).filter(Boolean).slice(0, 15);
+  const worldwideOnly = url.searchParams.get("worldwide") === "1";
+  const sources = Object.entries(SOURCES).map(([id, s]) => ({ id, name: s.name, home: s.home }));
+
+  if (env.MOCK_AI === "1") {
+    const now = Date.now();
+    const sample = [
+      { id: "remotive-1", source: "remotive", title: "Junior Python Developer", company: "Example Labs", location: "Worldwide", worldwide: true, type: "full time", salary: "", posted: now - 86400000, url: "https://remotive.com/remote-jobs/software-dev/example-1", apply: "https://remotive.com/remote-jobs/software-dev/example-1", tags: ["python", "fastapi"], excerpt: "Build APIs with Python and FastAPI. (Sample job from mock mode.)", text: "Junior Python Developer at Example Labs. Build APIs with Python, FastAPI and PostgreSQL. (Sample job from mock mode.)" },
+      { id: "himalayas-2", source: "himalayas", title: "Backend Engineer", company: "Sample Co", location: "Europe", worldwide: false, type: "Full Time", salary: "USD 40,000–55,000 / year", posted: now - 3 * 86400000, url: "https://himalayas.app/jobs", apply: "https://himalayas.app/jobs", tags: ["Backend"], excerpt: "Node.js and PostgreSQL backend role. (Sample job from mock mode.)", text: "Backend Engineer at Sample Co. Node.js, PostgreSQL, Docker. (Sample job from mock mode.)" },
+    ];
+    return json({ jobs: rankJobs([sample], { skills, query, worldwideOnly }), failed: [], sources });
+  }
+
+  try {
+    const { lists, failed } = await searchJobs(query, { cache: globalThis.caches ? caches.default : null });
+    if (!lists.length) {
+      console.error("All job sources failed", { failed });
+      return json({ code: "jobs_failed", error: "The job sites didn't answer. Please try again in a minute.", sources }, 502);
+    }
+    const jobs = rankJobs(lists, { skills, query, worldwideOnly }).slice(0, 40);
+    return json({ jobs, failed, sources });
+  } catch (err) {
+    console.error("Job search error", String(err && err.message ? err.message : err));
+    return json({ code: "jobs_failed", error: "The job sites didn't answer. Please try again in a minute.", sources }, 502);
+  }
+}
+
+async function handleProfile(request, env) {
+  let body;
+  try {
+    body = JSON.parse(await request.text());
+  } catch {
+    return json({ code: "bad_request", error: "Request body must be JSON." }, 400);
+  }
+  const cv = typeof body?.cv === "string" ? body.cv.trim() : "";
+  if (cv.length < 40) return json({ code: "cv_too_short", error: "Please add your CV first." }, 400);
+  if (cv.length > LIMITS.cv) return json({ code: "cv_too_long", error: "The CV is too long." }, 400);
+  if (env.MOCK_AI === "1") return json({ titles: ["Backend Developer", "Python Developer", "Software Engineer"], skills: ["Python", "FastAPI", "PostgreSQL", "Git", "REST APIs"] });
+  if (!env.AI) return json({ code: "no_ai", error: "The AI binding is not configured." }, 500);
+  let lastError = null;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const res = await env.AI.run(MODEL, { messages: buildProfileMessages(cv), max_completion_tokens: 1200, temperature: 0.2 });
+      const profile = parseProfile(extractText(res));
+      if (profile) return json(profile);
+      console.error(`Unusable profile answer (try ${attempt})`);
+    } catch (err) {
+      lastError = String(err && err.message ? err.message : err);
+      console.error("Workers AI error on profile:", lastError);
+      if (QUOTA_RE.test(lastError)) return json(BUSY, 503);
+    }
+  }
   return json({ code: "ai_error", error: "The AI model could not answer. Please try again." }, 502);
 }
 
