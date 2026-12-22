@@ -1,401 +1,686 @@
-// Front end for Job Helper. No framework, no build step.
+// Job Helper front end. Plain JavaScript, no build step.
+// Flow: landing (first visit) -> 1. CV -> 2. Job -> 3. Results.
 
-const PDFJS_VERSION = "6.5.438";
-const PDFJS_URL = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/build/pdf.min.mjs`;
-const PDFJS_WORKER_URL = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/build/pdf.worker.min.mjs`;
+const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.min.mjs";
+const PDFJS_WORKER = "https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.worker.min.mjs";
+const MAMMOTH = "https://cdn.jsdelivr.net/npm/mammoth@1.13.1/mammoth.browser.min.js";
+const DEMO = Boolean(window.JH_DEMO); // preview build: answers come from built-in samples
 
-const I18N = {
+/* ------------------------------------------------------------------ */
+/* Text                                                                */
+/* ------------------------------------------------------------------ */
+const T = {
   en: {
     appName: "Job Helper",
-    heroTitle: "Apply smarter, in English or Arabic",
-    heroText: "Paste a job post and your CV. Get a matching cover letter, stronger CV points and a skills check in seconds.",
-    jobLabel: "Job post",
-    jobPlaceholder: "Paste the full job description here…",
-    cvLabel: "Your CV",
-    cvPlaceholder: "Paste your CV text, or upload a PDF…",
-    uploadBtn: "Upload PDF",
-    nameLabel: "Your name (optional)",
-    outLangLabel: "Write it in",
-    toneLabel: "Tone",
-    toneProfessional: "Professional",
-    toneFriendly: "Friendly",
-    toneConfident: "Confident",
-    rememberCv: "Remember my CV on this device",
-    generate: "Generate",
-    generating: "Writing…",
-    trySample: "Try a sample",
-    matched: "Skills you match",
-    missing: "Skills to work on",
-    bullets: "CV points for this job",
-    letter: "Cover letter",
-    tips: "Interview tips",
-    copy: "Copy",
-    copied: "Copied",
-    download: "Download",
-    editHint: "You can edit the letter before copying it.",
-    privacy: "Your CV is sent only to generate this answer and is not stored on the server.",
-    madeBy: "Made by",
-    readingPdf: "Reading PDF…",
-    pdfFailed: "Could not read that PDF. Please paste the text instead.",
-    pdfEmpty: "This PDF has no selectable text (it may be a scan). Please paste the text instead.",
-    networkError: "Could not reach the server. Check your connection and try again.",
-    langToggle: "العربية",
-    err_job_too_short: "Please paste the full job post (at least a few lines).",
-    err_cv_too_short: "Please paste your CV or upload it as a PDF.",
-    err_job_too_long: "The job post is too long. Please shorten it.",
-    err_cv_too_long: "The CV is too long. Please shorten it.",
-    err_busy: "The free daily AI limit was reached or the model is busy. Please try again later.",
-    err_ai_error: "The AI model could not answer. Please try again.",
-    err_parse_error: "The AI gave an unexpected answer. Please try again.",
+    heroTitle: "A cover letter written for this job, in 30 seconds",
+    heroText: "Upload your CV once. Paste any job post. Get a tailored cover letter, stronger CV points and a skills check in English or Arabic.",
+    startBtn: "Get started, it's free",
+    trust1: "No sign-up", trust2: "Your CV stays on your device", trust3: "English and Arabic",
+    pvTitle: "Frontend Developer", pvSub: "Strong match: React, TypeScript, REST APIs",
+    pvText: "Dear Hiring Team, I'm excited to apply for the Frontend Developer role. In my graduation project I built a React and TypeScript dashboard that…",
+    how1t: "Add your CV", how1: "Upload a PDF or Word file once. It's remembered on this device.",
+    how2t: "Paste the job", how2: "Copy the job post from LinkedIn, Bayt, Wuzzuf or any site.",
+    how3t: "Copy and apply", how3: "Get your letter, CV points and an email ready to send.",
+    step1: "Your CV", step2: "The job", step3: "Results",
+    cvTitle: "Add your CV", cvSub: "It's only used to write your application and is never stored on our server.",
+    dropTitle: "Drop your CV here or tap to choose", dropHint: "PDF, Word (.docx) or text file",
+    or: "or", pasteCv: "Paste CV text", sampleCv: "Use a sample CV",
+    edit: "Edit", replace: "Replace", cvTextLabel: "CV text", cvPlaceholder: "Paste your CV here…",
+    remember: "Remember my CV on this device", next: "Next", back: "Back",
+    jobTitle: "Paste the job post", jobSub: "Copy everything from the job page: title, company, duties and requirements.",
+    jobPlaceholder: "Paste the job description here…", pasteClip: "Paste from clipboard", sampleJob: "Use a sample job",
+    writeIn: "Write it in", tone: "Tone", toneProfessional: "Professional", toneFriendly: "Friendly", toneConfident: "Confident",
+    generate: "Write my application", recent: "Recent applications",
+    load1: "Reading your CV", load2: "Matching your skills to the job", load3: "Writing your cover letter", load4: "Polishing the final version",
+    loadHint: "This usually takes 10 to 30 seconds.", retry: "Try again",
+    tabLetter: "Cover letter", tabPoints: "CV points", tabEmail: "Email", tabSkills: "Skills", tabTips: "Interview",
+    copy: "Copy", copyAll: "Copy all", dlWord: "Download Word", editHint: "You can edit the text before copying.",
+    pointsHint: "Add these to the experience or projects part of your CV. Tap one to copy it.",
+    subject: "Subject", message: "Message",
+    matched: "You already show", missing: "The job also asks for",
+    missingHint: "Don't claim these. Say you're learning them, or build a small project that shows them.",
+    newJob: "Try another job", regen: "Write it again",
+    privacy: "Your CV is sent only to write your answer and is never stored on our server.", madeBy: "Made by",
+    langBtn: "العربية",
+    copied: "Copied", readingFile: "Reading your file…", words: "words", savedOn: "Saved on this device", notSaved: "Not saved",
+    pastedCv: "Pasted CV", sampleName: "Sample CV",
+    noClip: "Your browser blocked pasting. Press Ctrl+V or long-press in the box instead.",
+    fileFailed: "Couldn't read that file. Try a PDF or Word file, or paste the text.",
+    fileEmpty: "This file has no text we can read (it may be a scanned image). Please paste the text instead.",
+    fileType: "Please use a PDF, Word (.docx) or text file.",
+    cvShort: "Your CV looks too short. Add your skills, projects and experience.",
+    jobShort: "Please paste the full job post (at least a few lines).",
+    tooLong: "This text is too long. Please shorten it.",
+    network: "Couldn't reach the server. Check your connection and try again.",
+    busy: "We've reached today's free limit or the AI is busy. Please try again later.",
+    aiError: "The AI couldn't answer this time. Please try again.",
+    matchHigh: "Strong match", matchMid: "Good match", matchLow: "Partial match",
+    demoNote: "Preview: this is a sample answer.",
+    justNow: "just now",
   },
   ar: {
     appName: "مساعد الوظائف",
-    heroTitle: "قدّم على الوظائف بذكاء، بالعربية أو الإنجليزية",
-    heroText: "الصق إعلان الوظيفة وسيرتك الذاتية، واحصل خلال ثوانٍ على خطاب تقديم مناسب ونقاط أقوى لسيرتك ومقارنة للمهارات.",
-    jobLabel: "إعلان الوظيفة",
-    jobPlaceholder: "الصق وصف الوظيفة كاملاً هنا…",
-    cvLabel: "سيرتك الذاتية",
-    cvPlaceholder: "الصق نص سيرتك الذاتية أو ارفع ملف PDF…",
-    uploadBtn: "رفع PDF",
-    nameLabel: "اسمك (اختياري)",
-    outLangLabel: "لغة النتيجة",
-    toneLabel: "الأسلوب",
-    toneProfessional: "رسمي",
-    toneFriendly: "ودود",
-    toneConfident: "واثق",
-    rememberCv: "احفظ سيرتي على هذا الجهاز",
-    generate: "أنشئ",
-    generating: "جارٍ الكتابة…",
-    trySample: "جرّب مثالاً",
-    matched: "مهارات تطابق الوظيفة",
-    missing: "مهارات تحتاج تطويرها",
-    bullets: "نقاط لسيرتك لهذه الوظيفة",
-    letter: "خطاب التقديم",
-    tips: "نصائح للمقابلة",
-    copy: "نسخ",
-    copied: "تم النسخ",
-    download: "تنزيل",
-    editHint: "يمكنك تعديل الخطاب قبل نسخه.",
-    privacy: "تُرسل سيرتك فقط لإنشاء هذه النتيجة ولا تُحفظ على الخادم.",
-    madeBy: "صنعه",
-    readingPdf: "جارٍ قراءة الملف…",
-    pdfFailed: "تعذّرت قراءة ملف PDF. الصق النص بدلاً من ذلك.",
-    pdfEmpty: "هذا الملف لا يحتوي على نص قابل للتحديد (قد يكون صورة ممسوحة). الصق النص بدلاً من ذلك.",
-    networkError: "تعذّر الوصول إلى الخادم. تحقق من اتصالك وحاول مرة أخرى.",
-    langToggle: "English",
-    err_job_too_short: "الصق إعلان الوظيفة كاملاً (بضعة أسطر على الأقل).",
-    err_cv_too_short: "الصق سيرتك الذاتية أو ارفعها كملف PDF.",
-    err_job_too_long: "إعلان الوظيفة طويل جداً. اختصره من فضلك.",
-    err_cv_too_long: "السيرة الذاتية طويلة جداً. اختصرها من فضلك.",
-    err_busy: "تم بلوغ الحد اليومي المجاني أو أن النموذج مشغول. حاول لاحقاً.",
-    err_ai_error: "لم يتمكن النموذج من الرد. حاول مرة أخرى.",
-    err_parse_error: "أعطى النموذج رداً غير متوقع. حاول مرة أخرى.",
+    heroTitle: "خطاب تقديم مكتوب لهذه الوظيفة خلال 30 ثانية",
+    heroText: "ارفع سيرتك الذاتية مرة واحدة، والصق أي إعلان وظيفة، واحصل على خطاب تقديم مناسب ونقاط أقوى لسيرتك ومقارنة للمهارات بالعربية أو الإنجليزية.",
+    startBtn: "ابدأ مجاناً",
+    trust1: "بدون تسجيل", trust2: "سيرتك تبقى على جهازك", trust3: "عربي وإنجليزي",
+    pvTitle: "مطور واجهات أمامية", pvSub: "تطابق قوي: React و TypeScript و REST",
+    pvText: "السادة فريق التوظيف، يسعدني التقدم لوظيفة مطور الواجهات الأمامية. في مشروع تخرجي بنيت لوحة تحكم باستخدام React و TypeScript…",
+    how1t: "أضف سيرتك", how1: "ارفع ملف PDF أو Word مرة واحدة، ونحفظه على هذا الجهاز.",
+    how2t: "الصق الوظيفة", how2: "انسخ إعلان الوظيفة من لينكدإن أو بيت أو وظّف أو أي موقع.",
+    how3t: "انسخ وقدّم", how3: "احصل على الخطاب ونقاط السيرة ورسالة بريد جاهزة للإرسال.",
+    step1: "سيرتك", step2: "الوظيفة", step3: "النتيجة",
+    cvTitle: "أضف سيرتك الذاتية", cvSub: "نستخدمها فقط لكتابة طلبك، ولا تُحفظ على خادمنا.",
+    dropTitle: "اسحب سيرتك هنا أو اضغط للاختيار", dropHint: "ملف PDF أو Word ‏(.docx) أو نص",
+    or: "أو", pasteCv: "الصق نص السيرة", sampleCv: "جرّب سيرة نموذجية",
+    edit: "تعديل", replace: "استبدال", cvTextLabel: "نص السيرة", cvPlaceholder: "الصق سيرتك الذاتية هنا…",
+    remember: "احفظ سيرتي على هذا الجهاز", next: "التالي", back: "رجوع",
+    jobTitle: "الصق إعلان الوظيفة", jobSub: "انسخ كل ما في صفحة الوظيفة: المسمى والشركة والمهام والمتطلبات.",
+    jobPlaceholder: "الصق وصف الوظيفة هنا…", pasteClip: "لصق من الحافظة", sampleJob: "جرّب وظيفة نموذجية",
+    writeIn: "لغة الكتابة", tone: "الأسلوب", toneProfessional: "رسمي", toneFriendly: "ودود", toneConfident: "واثق",
+    generate: "اكتب طلبي", recent: "طلبات سابقة",
+    load1: "نقرأ سيرتك", load2: "نطابق مهاراتك مع الوظيفة", load3: "نكتب خطاب التقديم", load4: "نراجع الصيغة النهائية",
+    loadHint: "يستغرق هذا عادة من 10 إلى 30 ثانية.", retry: "حاول مرة أخرى",
+    tabLetter: "خطاب التقديم", tabPoints: "نقاط السيرة", tabEmail: "البريد", tabSkills: "المهارات", tabTips: "المقابلة",
+    copy: "نسخ", copyAll: "نسخ الكل", dlWord: "تنزيل Word", editHint: "يمكنك تعديل النص قبل نسخه.",
+    pointsHint: "أضف هذه النقاط إلى قسم الخبرات أو المشاريع في سيرتك. اضغط على أي نقطة لنسخها.",
+    subject: "الموضوع", message: "الرسالة",
+    matched: "مهارات تظهر في سيرتك", missing: "مهارات تطلبها الوظيفة أيضاً",
+    missingHint: "لا تدّعِها. اذكر أنك تتعلمها، أو ابنِ مشروعاً صغيراً يُظهرها.",
+    newJob: "جرّب وظيفة أخرى", regen: "اكتبه من جديد",
+    privacy: "تُرسل سيرتك فقط لكتابة النتيجة، ولا تُحفظ على خادمنا.", madeBy: "صنعه",
+    langBtn: "English",
+    copied: "تم النسخ", readingFile: "نقرأ الملف…", words: "كلمة", savedOn: "محفوظة على هذا الجهاز", notSaved: "غير محفوظة",
+    pastedCv: "سيرة ملصقة", sampleName: "سيرة نموذجية",
+    noClip: "منع المتصفح اللصق. اضغط Ctrl+V أو اضغط مطولاً داخل المربع.",
+    fileFailed: "تعذّرت قراءة الملف. جرّب ملف PDF أو Word، أو الصق النص.",
+    fileEmpty: "لا يحتوي هذا الملف على نص يمكن قراءته (قد يكون صورة ممسوحة). الصق النص بدلاً من ذلك.",
+    fileType: "استخدم ملف PDF أو Word ‏(.docx) أو ملفاً نصياً.",
+    cvShort: "سيرتك قصيرة جداً. أضف مهاراتك ومشاريعك وخبراتك.",
+    jobShort: "الصق إعلان الوظيفة كاملاً (بضعة أسطر على الأقل).",
+    tooLong: "النص طويل جداً. اختصره من فضلك.",
+    network: "تعذّر الوصول إلى الخادم. تحقق من اتصالك وحاول مرة أخرى.",
+    busy: "وصلنا إلى الحد المجاني لليوم أو أن الذكاء الاصطناعي مشغول. حاول لاحقاً.",
+    aiError: "لم يتمكن الذكاء الاصطناعي من الرد هذه المرة. حاول مرة أخرى.",
+    matchHigh: "تطابق قوي", matchMid: "تطابق جيد", matchLow: "تطابق جزئي",
+    demoNote: "معاينة: هذه إجابة نموذجية.",
+    justNow: "الآن",
   },
 };
 
-const SAMPLE = {
-  job: `Junior Backend Developer (Remote)
+const ERR = {
+  job_too_short: "jobShort", cv_too_short: "cvShort", job_too_long: "tooLong", cv_too_long: "tooLong",
+  too_large: "tooLong", busy: "busy", ai_error: "aiError", parse_error: "aiError",
+};
+
+const SAMPLE_CV = `Lina Mahmoud
+Software Engineering graduate, 2026 · lina@example.com
+
+SKILLS
+Python, FastAPI, Flask, JavaScript, React, PostgreSQL, Git, unit testing, LLM API integration, OpenAI Whisper
+
+PROJECTS
+Lecture Transcriber: web app that turns recorded lectures into searchable notes using Whisper and FastAPI.
+Clinic Booking API: Flask REST API with PostgreSQL for booking appointments, covered by 40+ unit tests.
+Portfolio website built with React.
+
+EXPERIENCE
+Software Intern (3 months): built internal tools in Python and wrote API tests.
+
+LANGUAGES
+Arabic (native), English (fluent)`;
+
+const SAMPLE_JOB = `Junior Backend Developer (Remote)
 Brightpath Labs is hiring a Junior Backend Developer to join our product team.
 
-What you'll do:
+What you'll do
 - Build and maintain REST APIs in Python (FastAPI or Flask)
 - Design PostgreSQL schemas and write efficient SQL
 - Integrate third-party and AI APIs into our platform
 - Write unit and integration tests
 - Work with Docker and deploy to the cloud
 
-Requirements:
+Requirements
 - Degree in Computer Science or Software Engineering
 - 0-2 years of experience with Python
 - Knowledge of Git and REST APIs
-- Good English; Arabic is a plus`,
-  cv: `Lina Mahmoud
-Software Engineering graduate, 2026
+- Good English; Arabic is a plus`;
 
-Skills: Python, FastAPI, Flask, JavaScript, React, PostgreSQL, Git, unit testing, LLM API integration, OpenAI Whisper
+/* ------------------------------------------------------------------ */
+/* Storage (all optional: the app works without it)                    */
+/* ------------------------------------------------------------------ */
+const store = {
+  get(k, fallback = null) {
+    try { const v = localStorage.getItem("jh." + k); return v == null ? fallback : JSON.parse(v); } catch { return fallback; }
+  },
+  set(k, v) { try { localStorage.setItem("jh." + k, JSON.stringify(v)); } catch { /* full or blocked */ } },
+  del(k) { try { localStorage.removeItem("jh." + k); } catch { /* blocked */ } },
+};
 
-Projects:
-- Lecture Transcriber: web app that turns recorded lectures into searchable notes using Whisper and FastAPI.
-- Clinic Booking API: Flask REST API with PostgreSQL for booking appointments, with 40+ unit tests.
-- Portfolio site built with React.
-
-Internship: Software intern, 3 months. Built internal tools in Python and wrote API tests.
-
-Languages: Arabic (native), English (fluent)`,
+/* ------------------------------------------------------------------ */
+/* State                                                               */
+/* ------------------------------------------------------------------ */
+const navLang = (navigator.language || "").toLowerCase().startsWith("ar") ? "ar" : "en";
+const prefs = store.get("prefs", {});
+const state = {
+  ui: store.get("ui", navLang),
+  step: 1,
+  cv: store.get("cv", null), // { text, name }
+  remember: store.get("remember", true),
+  job: "",
+  outLang: prefs.outLang || store.get("ui", navLang),
+  tone: prefs.tone || "professional",
+  result: null,
+  resultLang: "en",
+  busy: false,
+  failed: false,
 };
 
 const $ = (id) => document.getElementById(id);
-const els = {
-  form: $("form"),
-  jobPost: $("jobPost"),
-  cv: $("cv"),
-  name: $("name"),
-  tone: $("tone"),
-  rememberCv: $("rememberCv"),
-  submitBtn: $("submitBtn"),
-  sampleBtn: $("sampleBtn"),
-  error: $("error"),
-  results: $("results"),
-  langToggle: $("langToggle"),
-  uploadBtn: $("uploadBtn"),
-  cvFile: $("cvFile"),
-  jobCount: $("jobCount"),
-  cvCount: $("cvCount"),
-  ring: $("ring"),
-  score: $("score"),
-  jobTitle: $("jobTitle"),
-  summary: $("summary"),
-  matched: $("matched"),
-  missing: $("missing"),
-  bulletsList: $("bulletsList"),
-  letter: $("letter"),
-  tips: $("tips"),
-  downloadBtn: $("downloadBtn"),
-};
+const t = (k) => T[state.ui][k] ?? T.en[k] ?? k;
 
-let uiLang = localStorage.getItem("jh.uiLang") || ((navigator.language || "").startsWith("ar") ? "ar" : "en");
-let lastResult = null;
+/* ------------------------------------------------------------------ */
+/* Language                                                            */
+/* ------------------------------------------------------------------ */
+function applyLang() {
+  const root = document.documentElement;
+  root.lang = state.ui;
+  root.dir = state.ui === "ar" ? "rtl" : "ltr";
+  document.querySelectorAll("[data-t]").forEach((el) => { el.textContent = t(el.dataset.t); });
+  document.querySelectorAll("[data-tp]").forEach((el) => { el.placeholder = t(el.dataset.tp); });
+  $("langBtn").textContent = t("langBtn");
+  $("switchLangBtn").textContent = switchLabel();
+  renderCv();
+  renderRecent();
+  store.set("ui", state.ui);
+}
 
-const t = (key) => (I18N[uiLang] && I18N[uiLang][key]) || I18N.en[key] || key;
+$("langBtn").addEventListener("click", () => {
+  state.ui = state.ui === "ar" ? "en" : "ar";
+  applyLang();
+});
 
-function applyUiLang() {
-  const html = document.documentElement;
-  html.lang = uiLang;
-  html.dir = uiLang === "ar" ? "rtl" : "ltr";
-  document.querySelectorAll("[data-i18n]").forEach((el) => {
-    el.textContent = t(el.dataset.i18n);
+/* ------------------------------------------------------------------ */
+/* Navigation                                                          */
+/* ------------------------------------------------------------------ */
+function showLanding() {
+  $("landing").hidden = false;
+  $("app").hidden = true;
+  window.scrollTo(0, 0);
+}
+
+function go(step) {
+  if (step === 2 && !hasCv()) step = 1;
+  if (step === 3 && !state.result && !state.busy && !state.failed) step = hasCv() ? 2 : 1;
+  state.step = step;
+  $("landing").hidden = true;
+  $("app").hidden = false;
+  $("app").classList.toggle("wide", step === 3);
+  document.querySelectorAll(".panel").forEach((p) => { p.hidden = Number(p.dataset.step) !== step; });
+  document.querySelectorAll(".step").forEach((b) => {
+    const n = Number(b.dataset.go);
+    b.classList.toggle("on", n === step);
+    b.classList.toggle("done", n < step);
+    b.disabled = (n === 2 && !hasCv()) || (n === 3 && !state.result) || state.busy;
+    if (n === step) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
   });
-  document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
-    el.placeholder = t(el.dataset.i18nPlaceholder);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  if (step === 2) setTimeout(() => { if (!$("jobText").value) $("jobText").focus({ preventScroll: true }); }, 50);
+}
+
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-go]");
+  if (b && !b.disabled) go(Number(b.dataset.go));
+});
+$("startBtn").addEventListener("click", () => { store.set("seen", true); go(hasCv() ? 2 : 1); });
+$("homeLink").addEventListener("click", (e) => { e.preventDefault(); if (state.busy) return; showLanding(); });
+
+/* ------------------------------------------------------------------ */
+/* Step 1: CV                                                          */
+/* ------------------------------------------------------------------ */
+const hasCv = () => Boolean(state.cv && state.cv.text && state.cv.text.trim().length >= 40);
+const wordCount = (s) => (s.trim().match(/\S+/g) || []).length;
+
+function setCv(text, name) {
+  state.cv = { text: text.trim(), name };
+  $("cvText").value = state.cv.text;
+  saveCv();
+  renderCv();
+}
+
+function saveCv() {
+  store.set("remember", state.remember);
+  if (state.remember && state.cv) store.set("cv", state.cv);
+  else store.del("cv");
+}
+
+function renderCv() {
+  const filled = Boolean(state.cv);
+  $("cvEmpty").hidden = filled;
+  $("cvFilled").hidden = !filled;
+  if (!filled) return;
+  $("cvName").textContent = state.cv.name || t("pastedCv");
+  const words = wordCount(state.cv.text);
+  $("cvInfo").textContent = `${words.toLocaleString(state.ui === "ar" ? "ar-EG" : "en")} ${t("words")} · ${state.remember ? t("savedOn") : t("notSaved")}`;
+  $("remember").checked = state.remember;
+}
+
+async function loadScript(src) {
+  await new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = src; s.onload = resolve; s.onerror = reject;
+    document.head.appendChild(s);
   });
-  els.langToggle.textContent = t("langToggle");
-  localStorage.setItem("jh.uiLang", uiLang);
 }
 
-function selectedOutputLang() {
-  return document.querySelector('input[name="language"]:checked').value;
-}
-
-function updateCounts() {
-  els.jobCount.textContent = els.jobPost.value.length.toLocaleString();
-  els.cvCount.textContent = els.cv.value.length.toLocaleString();
-}
-
-function showError(msg) {
-  els.error.textContent = msg;
-  els.error.hidden = !msg;
-}
-
-function setLoading(on) {
-  els.submitBtn.disabled = on;
-  els.submitBtn.classList.toggle("loading", on);
-  els.submitBtn.querySelector("[data-i18n]").textContent = on ? t("generating") : t("generate");
-}
-
-// ---------- PDF upload (parsed in the browser, never uploaded as a file) ----------
-let pdfjsPromise = null;
-async function loadPdfJs() {
-  if (!pdfjsPromise) {
-    pdfjsPromise = import(PDFJS_URL).then((lib) => {
-      lib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_URL;
-      return lib;
-    });
-  }
-  return pdfjsPromise;
-}
-
+let pdfLib = null;
 async function readPdf(file) {
-  const lib = await loadPdfJs();
-  const doc = await lib.getDocument({ data: await file.arrayBuffer() }).promise;
+  if (!pdfLib) {
+    pdfLib = await import(PDFJS);
+    pdfLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
+  }
+  const doc = await pdfLib.getDocument({ data: await file.arrayBuffer() }).promise;
   const pages = [];
   for (let i = 1; i <= doc.numPages; i++) {
-    const page = await doc.getPage(i);
-    const content = await page.getTextContent();
+    const content = await (await doc.getPage(i)).getTextContent();
     let line = "";
     const lines = [];
     for (const item of content.items) {
       line += item.str;
-      if (item.hasEOL) {
-        lines.push(line);
-        line = "";
-      } else {
-        line += " ";
-      }
+      if (item.hasEOL) { lines.push(line); line = ""; } else line += " ";
     }
     if (line.trim()) lines.push(line);
     pages.push(lines.map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean).join("\n"));
   }
-  return pages.join("\n\n").trim();
+  return pages.join("\n\n");
 }
 
-els.uploadBtn.addEventListener("click", () => els.cvFile.click());
-els.cvFile.addEventListener("change", async () => {
-  const file = els.cvFile.files[0];
-  els.cvFile.value = "";
+async function readDocx(file) {
+  if (!window.mammoth) await loadScript(MAMMOTH);
+  const out = await window.mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
+  return out.value.replace(/\n{3,}/g, "\n\n");
+}
+
+async function handleFile(file) {
   if (!file) return;
-  showError("");
-  const prev = els.cv.value;
-  els.cv.value = t("readingPdf");
+  showErr("cvErr", "");
+  const name = file.name || "CV";
+  const ext = name.toLowerCase().split(".").pop();
+  const drop = $("drop");
+  drop.classList.add("busy");
+  const label = drop.querySelector("b");
+  label.textContent = t("readingFile");
   try {
     let text;
-    if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
-      text = await readPdf(file);
-      if (!text) {
-        els.cv.value = prev;
-        showError(t("pdfEmpty"));
-        return;
-      }
-    } else {
-      text = (await file.text()).trim();
-    }
-    els.cv.value = text;
+    if (ext === "pdf" || file.type === "application/pdf") text = await readPdf(file);
+    else if (ext === "docx") text = await readDocx(file);
+    else if (["txt", "md"].includes(ext) || file.type.startsWith("text/")) text = await file.text();
+    else { showErr("cvErr", t("fileType")); return; }
+    if (!text || text.trim().length < 40) { showErr("cvErr", t("fileEmpty")); return; }
+    setCv(text, name);
   } catch (err) {
     console.error(err);
-    els.cv.value = prev;
-    showError(t("pdfFailed"));
-  }
-  updateCounts();
-  saveCvIfWanted();
-});
-
-// ---------- Remember CV (localStorage only) ----------
-function saveCvIfWanted() {
-  if (els.rememberCv.checked) {
-    localStorage.setItem("jh.cv", els.cv.value);
-    localStorage.setItem("jh.name", els.name.value);
-  }
-}
-els.rememberCv.addEventListener("change", () => {
-  localStorage.setItem("jh.remember", els.rememberCv.checked ? "1" : "0");
-  if (els.rememberCv.checked) saveCvIfWanted();
-  else {
-    localStorage.removeItem("jh.cv");
-    localStorage.removeItem("jh.name");
-  }
-});
-
-// ---------- Generate ----------
-els.form.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  showError("");
-  saveCvIfWanted();
-  setLoading(true);
-  try {
-    const res = await fetch("/api/generate", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        jobPost: els.jobPost.value,
-        cv: els.cv.value,
-        name: els.name.value,
-        language: selectedOutputLang(),
-        tone: els.tone.value,
-      }),
-    });
-    let data = null;
-    try {
-      data = await res.json();
-    } catch {
-      /* not JSON */
-    }
-    if (!res.ok || !data || !data.result) {
-      const key = data && data.code ? `err_${data.code}` : "";
-      showError((key && I18N.en[key] && t(key)) || (data && data.error) || t("networkError"));
-      return;
-    }
-    renderResult(data.result, selectedOutputLang());
-  } catch (err) {
-    console.error(err);
-    showError(t("networkError"));
+    showErr("cvErr", t("fileFailed"));
   } finally {
-    setLoading(false);
+    drop.classList.remove("busy");
+    label.textContent = t("dropTitle");
   }
+}
+
+$("cvFile").addEventListener("change", (e) => { handleFile(e.target.files[0]); e.target.value = ""; });
+["dragenter", "dragover"].forEach((ev) => $("drop").addEventListener(ev, (e) => { e.preventDefault(); $("drop").classList.add("over"); }));
+["dragleave", "drop"].forEach((ev) => $("drop").addEventListener(ev, (e) => { e.preventDefault(); $("drop").classList.remove("over"); }));
+$("drop").addEventListener("drop", (e) => handleFile(e.dataTransfer.files[0]));
+
+$("pasteCvBtn").addEventListener("click", () => {
+  state.cv = { text: "", name: t("pastedCv") };
+  renderCv();
+  $("cvTextWrap").hidden = false;
+  $("cvText").value = "";
+  $("cvText").focus();
+});
+$("sampleCvBtn").addEventListener("click", () => setCv(SAMPLE_CV, t("sampleName")));
+$("editCvBtn").addEventListener("click", () => {
+  $("cvTextWrap").hidden = !$("cvTextWrap").hidden;
+  if (!$("cvTextWrap").hidden) { $("cvText").value = state.cv.text; $("cvText").focus(); }
+});
+$("replaceCvBtn").addEventListener("click", () => {
+  state.cv = null;
+  store.del("cv");
+  $("cvTextWrap").hidden = true;
+  renderCv();
+  $("cvFile").click();
+});
+$("cvText").addEventListener("input", () => {
+  state.cv = { text: $("cvText").value, name: state.cv?.name || t("pastedCv") };
+  saveCv();
+  $("cvInfo").textContent = `${wordCount(state.cv.text)} ${t("words")}`;
+});
+$("remember").addEventListener("change", (e) => { state.remember = e.target.checked; saveCv(); renderCv(); });
+
+$("toJobBtn").addEventListener("click", () => {
+  if (!hasCv()) { showErr("cvErr", t("cvShort")); return; }
+  showErr("cvErr", "");
+  $("cvTextWrap").hidden = true;
+  store.set("seen", true);
+  go(2);
 });
 
-function fillList(ul, items) {
-  ul.replaceChildren(
-    ...items.map((text) => {
-      const li = document.createElement("li");
-      li.textContent = text;
-      return li;
-    }),
-  );
+/* ------------------------------------------------------------------ */
+/* Step 2: Job                                                         */
+/* ------------------------------------------------------------------ */
+function setSeg(id, value) {
+  document.querySelectorAll(`#${id} button`).forEach((b) => b.setAttribute("aria-checked", String(b.dataset.v === value)));
 }
-
-function renderResult(r, outLang) {
-  lastResult = r;
-  const dir = outLang === "ar" ? "rtl" : "ltr";
-  const score = Number.isFinite(r.match_score) ? r.match_score : 0;
-  els.ring.style.setProperty("--p", String(score));
-  els.score.textContent = String(score);
-  els.jobTitle.textContent = [r.job_title, r.company].filter(Boolean).join(" · ");
-  els.summary.textContent = r.summary || "";
-  fillList(els.matched, r.matched_skills || []);
-  fillList(els.missing, r.missing_skills || []);
-  fillList(els.bulletsList, r.cv_bullets || []);
-  fillList(els.tips, r.interview_tips || []);
-  els.letter.value = r.cover_letter || "";
-  for (const el of [els.summary, els.jobTitle, els.bulletsList, els.letter, els.tips, els.matched, els.missing]) {
-    el.dir = dir;
-  }
-  els.results.hidden = false;
-  els.results.scrollIntoView({ behavior: "smooth", block: "start" });
+function bindSeg(id, key) {
+  $(id).addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    state[key] = b.dataset.v;
+    setSeg(id, state[key]);
+    store.set("prefs", { outLang: state.outLang, tone: state.tone });
+  });
 }
+bindSeg("outLang", "outLang");
+bindSeg("tone", "tone");
 
-// ---------- Copy & download ----------
-document.addEventListener("click", async (e) => {
-  const btn = e.target.closest("[data-copy]");
-  if (!btn) return;
-  const what = btn.dataset.copy;
-  const text =
-    what === "letter"
-      ? els.letter.value
-      : (lastResult?.cv_bullets || []).map((b) => `• ${b}`).join("\n");
+function updateJobCount() {
+  const n = $("jobText").value.length;
+  $("jobCount").textContent = n ? n.toLocaleString() : "";
+}
+$("jobText").addEventListener("input", () => { state.job = $("jobText").value; updateJobCount(); showErr("jobErr", ""); });
+$("sampleJobBtn").addEventListener("click", () => { $("jobText").value = state.job = SAMPLE_JOB; updateJobCount(); });
+$("pasteJobBtn").addEventListener("click", async () => {
   try {
-    await navigator.clipboard.writeText(text);
-  } catch {
+    const text = await navigator.clipboard.readText();
+    if (text) { $("jobText").value = state.job = text; updateJobCount(); }
+  } catch { toast(t("noClip")); $("jobText").focus(); }
+});
+
+$("generateBtn").addEventListener("click", () => {
+  if (state.job.trim().length < 40) { showErr("jobErr", t("jobShort")); $("jobText").focus(); return; }
+  generate();
+});
+
+/* ------------------------------------------------------------------ */
+/* Generate                                                            */
+/* ------------------------------------------------------------------ */
+let loadTimer = null;
+function startLoading() {
+  $("loading").hidden = false;
+  $("failed").hidden = true;
+  $("result").hidden = true;
+  const items = [...document.querySelectorAll("#loadSteps li")];
+  let i = 0;
+  const paint = () => items.forEach((li, j) => { li.className = j < i ? "done" : j === i ? "on" : ""; });
+  paint();
+  clearInterval(loadTimer);
+  loadTimer = setInterval(() => { if (i < items.length - 1) { i++; paint(); } }, 4000);
+}
+function stopLoading() { clearInterval(loadTimer); $("loading").hidden = true; }
+
+async function callApi(body) {
+  if (DEMO) {
+    await new Promise((r) => setTimeout(r, 3200));
+    return { ok: true, data: { result: demoResult(body.language) } };
+  }
+  const res = await fetch("/api/generate", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  let data = null;
+  try { data = await res.json(); } catch { /* not JSON */ }
+  return { ok: res.ok && data && data.result, data };
+}
+
+async function generate() {
+  if (state.busy) return;
+  state.busy = true;
+  state.failed = false;
+  state.result = null;
+  go(3);
+  startLoading();
+  const body = { jobPost: state.job, cv: state.cv.text, language: state.outLang, tone: state.tone };
+  try {
+    const { ok, data } = await callApi(body);
+    if (!ok) {
+      const key = data && ERR[data.code];
+      throw new Error(key ? t(key) : (data && data.error) || t("network"));
+    }
+    state.result = data.result;
+    state.resultLang = state.outLang;
+    addRecent(state.result, state.resultLang, state.job);
+    stopLoading();
+    renderResult();
+  } catch (err) {
+    stopLoading();
+    state.failed = true;
+    $("genErr").textContent = err.message && !/fetch|network/i.test(err.message) ? err.message : t("network");
+    $("failed").hidden = false;
+  } finally {
+    state.busy = false;
+    go(3);
+  }
+}
+
+$("retryBtn").addEventListener("click", generate);
+$("regenBtn").addEventListener("click", generate);
+$("switchLangBtn").addEventListener("click", () => {
+  state.outLang = state.resultLang === "ar" ? "en" : "ar";
+  setSeg("outLang", state.outLang);
+  generate();
+});
+$("newJobBtn").addEventListener("click", () => {
+  $("jobText").value = state.job = "";
+  updateJobCount();
+  state.result = null;
+  go(2);
+});
+
+/* ------------------------------------------------------------------ */
+/* Results                                                             */
+/* ------------------------------------------------------------------ */
+function fill(ul, items, make) {
+  ul.replaceChildren(...(items || []).map(make));
+}
+const li = (text) => { const el = document.createElement("li"); el.textContent = text; return el; };
+
+function renderResult() {
+  const r = state.result;
+  if (!r) return;
+  const dir = state.resultLang === "ar" ? "rtl" : "ltr";
+  const score = Number.isFinite(r.match_score) ? r.match_score : 0;
+  $("ring").style.setProperty("--p", String(score));
+  $("score").textContent = String(score);
+  const level = score >= 75 ? t("matchHigh") : score >= 50 ? t("matchMid") : t("matchLow");
+  $("rTitle").textContent = [r.job_title, r.company].filter(Boolean).join(" · ") || level;
+  $("rSummary").textContent = (DEMO ? t("demoNote") + " " : "") + (r.summary || level);
+
+  $("letter").value = r.cover_letter || "";
+  $("emailSubject").value = r.email_subject || "";
+  $("emailBody").value = r.email_body || "";
+  fill($("points"), r.cv_bullets, (text) => {
+    const item = document.createElement("li");
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = text;
+    b.addEventListener("click", async () => {
+      await copyText(text);
+      b.classList.add("copied");
+      setTimeout(() => b.classList.remove("copied"), 1500);
+    });
+    item.appendChild(b);
+    return item;
+  });
+  fill($("matched"), r.matched_skills, li);
+  fill($("missing"), r.missing_skills, li);
+  fill($("tips"), r.interview_tips, li);
+  ["letter", "emailSubject", "emailBody", "points", "tips", "rTitle", "rSummary", "matched", "missing"].forEach((id) => { $(id).dir = dir; });
+  $("switchLangBtn").textContent = switchLabel();
+  showTab("letter");
+  $("result").hidden = false;
+}
+
+function showTab(name) {
+  document.querySelectorAll("#tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === name)));
+  document.querySelectorAll(".tabpane").forEach((p) => { p.hidden = p.dataset.pane !== name; });
+}
+$("tabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) showTab(b.dataset.tab); });
+
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); }
+  catch {
     const ta = document.createElement("textarea");
-    ta.value = text;
-    document.body.appendChild(ta);
-    ta.select();
-    document.execCommand("copy");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); } catch { /* ignore */ }
     ta.remove();
   }
-  btn.textContent = t("copied");
-  setTimeout(() => (btn.textContent = t("copy")), 1500);
-});
-
-els.downloadBtn.addEventListener("click", () => {
-  const blob = new Blob(["\ufeff" + els.letter.value], { type: "text/plain;charset=utf-8" });
-  const a = document.createElement("a");
-  const slug = (lastResult?.company || "cover-letter").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
-  a.href = URL.createObjectURL(blob);
-  a.download = `${slug || "cover-letter"}.txt`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-});
-
-// ---------- Misc ----------
-els.langToggle.addEventListener("click", () => {
-  uiLang = uiLang === "ar" ? "en" : "ar";
-  applyUiLang();
-});
-
-els.sampleBtn.addEventListener("click", () => {
-  els.jobPost.value = SAMPLE.job;
-  els.cv.value = SAMPLE.cv;
-  updateCounts();
-});
-
-els.jobPost.addEventListener("input", updateCounts);
-els.cv.addEventListener("input", updateCounts);
-
-// Restore saved state
-if (localStorage.getItem("jh.remember") === "1") {
-  els.rememberCv.checked = true;
-  els.cv.value = localStorage.getItem("jh.cv") || "";
-  els.name.value = localStorage.getItem("jh.name") || "";
+  toast(t("copied"));
 }
-if (uiLang === "ar") document.getElementById("lang-ar").checked = true;
-applyUiLang();
-updateCounts();
+
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-copy]");
+  if (!b || !state.result) return;
+  const what = b.dataset.copy;
+  const text = what === "letter" ? $("letter").value
+    : what === "email" ? `${$("emailSubject").value}\n\n${$("emailBody").value}`
+    : (state.result.cv_bullets || []).map((x) => `• ${x}`).join("\n");
+  copyText(text);
+});
+
+$("dlWord").addEventListener("click", () => {
+  const dir = state.resultLang === "ar" ? "rtl" : "ltr";
+  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const paras = $("letter").value.split(/\n{2,}/).map((p) => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`).join("");
+  const html = `<html><head><meta charset="utf-8"><style>body{font-family:Calibri,Arial,sans-serif;font-size:12pt;line-height:1.5}</style></head><body dir="${dir}">${paras}</body></html>`;
+  const blob = new Blob(["\ufeff", html], { type: "application/msword" });
+  const slug = (state.result.company || "cover-letter").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "cover-letter";
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${slug}-cover-letter.doc`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
+
+/* ------------------------------------------------------------------ */
+/* Recent applications (this device only)                              */
+/* ------------------------------------------------------------------ */
+function addRecent(result, lang, job) {
+  const list = store.get("recent", []);
+  list.unshift({ at: Date.now(), lang, job: job.slice(0, 8000), result });
+  store.set("recent", list.slice(0, 8));
+  renderRecent();
+}
+
+function ago(ts) {
+  const mins = Math.round((Date.now() - ts) / 60000);
+  const rtf = new Intl.RelativeTimeFormat(state.ui, { numeric: "auto" });
+  if (mins < 1) return t("justNow");
+  if (mins < 60) return rtf.format(-mins, "minute");
+  if (mins < 1440) return rtf.format(-Math.round(mins / 60), "hour");
+  return rtf.format(-Math.round(mins / 1440), "day");
+}
+
+function renderRecent() {
+  const list = store.get("recent", []);
+  $("recentWrap").hidden = list.length === 0;
+  $("recentList").replaceChildren(...list.map((item) => {
+    const row = document.createElement("li");
+    const b = document.createElement("button");
+    b.type = "button";
+    const title = document.createElement("span");
+    title.textContent = [item.result.job_title, item.result.company].filter(Boolean).join(" · ") || "—";
+    title.dir = item.lang === "ar" ? "rtl" : "ltr";
+    const meta = document.createElement("small");
+    const sc = document.createElement("span");
+    sc.className = "sc";
+    sc.textContent = Number.isFinite(item.result.match_score) ? `${item.result.match_score}%` : "";
+    meta.append(sc, " · ", ago(item.at));
+    b.append(title, meta);
+    b.addEventListener("click", () => {
+      state.result = item.result;
+      state.resultLang = item.lang;
+      $("jobText").value = state.job = item.job || "";
+      updateJobCount();
+      go(3);
+      $("loading").hidden = true;
+      $("failed").hidden = true;
+      renderResult();
+    });
+    row.appendChild(b);
+    return row;
+  }));
+}
+
+/* ------------------------------------------------------------------ */
+/* Helpers                                                             */
+/* ------------------------------------------------------------------ */
+function switchLabel() {
+  const toArabic = state.resultLang !== "ar";
+  if (state.ui === "ar") return toArabic ? "اكتبه بالعربية" : "اكتبه بالإنجليزية";
+  return toArabic ? "Write it in Arabic" : "Write it in English";
+}
+
+function showErr(id, msg) { $(id).textContent = msg; $(id).hidden = !msg; }
+
+let toastTimer = null;
+function toast(msg) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+}
+
+function demoResult(lang) {
+  if (lang === "ar") {
+    return {
+      job_title: "مطور واجهات خلفية مبتدئ", company: "Brightpath Labs", match_score: 82,
+      summary: "خبرتك في Python و FastAPI و PostgreSQL تناسب الوظيفة جيداً، لكن الإعلان يطلب Docker ولم يظهر في سيرتك.",
+      matched_skills: ["Python", "FastAPI", "Flask", "PostgreSQL", "Git", "REST APIs", "اختبارات الوحدات", "دمج واجهات الذكاء الاصطناعي"],
+      missing_skills: ["Docker", "النشر السحابي"],
+      cv_bullets: [
+        "طوّرت تطبيق ويب يحوّل المحاضرات المسجلة إلى ملاحظات قابلة للبحث باستخدام Whisper و FastAPI.",
+        "بنيت واجهة REST بلغة Flask مع قاعدة بيانات PostgreSQL لحجز المواعيد، وغطيتها بأكثر من 40 اختبار وحدة.",
+        "طوّرت أدوات داخلية بلغة Python خلال تدريب لمدة 3 أشهر، وكتبت اختبارات للواجهات البرمجية.",
+        "دمجت واجهات نماذج اللغة الكبيرة في تطبيقات ويب لتقديم مزايا ذكية للمستخدمين.",
+        "استخدمت Git لإدارة الشيفرة والعمل بشكل منظم على المشاريع.",
+      ],
+      cover_letter: "السادة فريق التوظيف في Brightpath Labs،\n\nيسعدني التقدم لوظيفة مطور الواجهات الخلفية المبتدئ. تخرجت في هندسة البرمجيات عام 2026، وعملت خلال دراستي وتدريبي على بناء واجهات برمجية بلغة Python.\n\nفي مشروع «محوّل المحاضرات» استخدمت FastAPI و Whisper لتحويل المحاضرات المسجلة إلى ملاحظات قابلة للبحث، وفي مشروع حجز المواعيد بنيت واجهة REST بلغة Flask مع PostgreSQL وكتبت أكثر من 40 اختبار وحدة. هذه الخبرات تتوافق مباشرة مع مهام الوظيفة في بناء الواجهات وتصميم قواعد البيانات ودمج واجهات الذكاء الاصطناعي.\n\nأعمل حالياً على تعلّم Docker والنشر السحابي، وأتطلع إلى تطوير هذه المهارات مع فريقكم.\n\nشكراً لوقتكم، وأتطلع إلى فرصة الحديث معكم.\n\nمع خالص التحية،\nلينا محمود",
+      interview_tips: ["جهّز شرحاً قصيراً لمشروع محوّل المحاضرات وكيف بنيت الواجهة البرمجية.", "راجع أساسيات Docker وكيف تبني صورة لتطبيق FastAPI.", "تدرّب على أسئلة تصميم جداول PostgreSQL والاستعلامات."],
+      email_subject: "طلب وظيفة: مطور واجهات خلفية مبتدئ – لينا محمود",
+      email_body: "السلام عليكم،\n\nأرفقت سيرتي الذاتية للتقدم لوظيفة مطور الواجهات الخلفية المبتدئ. لدي خبرة في Python و FastAPI و PostgreSQL من مشاريعي وتدريبي.\n\nيسعدني ترتيب مقابلة في الوقت المناسب لكم.\n\nمع التحية،\nلينا محمود",
+    };
+  }
+  return {
+    job_title: "Junior Backend Developer", company: "Brightpath Labs", match_score: 82,
+    summary: "Your Python, FastAPI and PostgreSQL work fits this role well. The post also asks for Docker, which your CV doesn't show yet.",
+    matched_skills: ["Python", "FastAPI", "Flask", "PostgreSQL", "Git", "REST APIs", "Unit testing", "AI API integration"],
+    missing_skills: ["Docker", "Cloud deployment"],
+    cv_bullets: [
+      "Built a web app that turns recorded lectures into searchable notes using OpenAI Whisper and FastAPI.",
+      "Developed a Flask REST API with PostgreSQL for appointment booking, covered by 40+ unit tests.",
+      "Built internal Python tools during a 3-month software internship and wrote automated API tests.",
+      "Integrated large language model APIs into web apps to add AI features for users.",
+      "Managed code with Git across team and personal projects.",
+    ],
+    cover_letter: "Dear Brightpath Labs Hiring Team,\n\nI'm excited to apply for the Junior Backend Developer role. I graduated in Software Engineering in 2026, and most of my work has been building REST APIs in Python.\n\nIn my Lecture Transcriber project I used FastAPI and OpenAI Whisper to turn recorded lectures into searchable notes. For a clinic booking system I built a Flask REST API on PostgreSQL and covered it with more than 40 unit tests. That's the same mix of API work, database design and AI integration your team describes.\n\nI'm currently learning Docker and cloud deployment, and I'd love to grow those skills on a team that ships real products.\n\nThank you for your time. I'd be glad to talk about how I can help.\n\nBest regards,\nLina Mahmoud",
+    interview_tips: ["Prepare a 2-minute walkthrough of the Lecture Transcriber API design.", "Review Docker basics: writing a Dockerfile for a FastAPI app.", "Practise PostgreSQL schema design and a few SQL query questions."],
+    email_subject: "Application: Junior Backend Developer – Lina Mahmoud",
+    email_body: "Hello,\n\nPlease find my CV attached for the Junior Backend Developer role. I build REST APIs with Python, FastAPI and PostgreSQL, and I'd be glad to bring that to Brightpath Labs.\n\nI'm happy to talk at a time that suits you.\n\nBest regards,\nLina Mahmoud",
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Start                                                               */
+/* ------------------------------------------------------------------ */
+setSeg("outLang", state.outLang);
+setSeg("tone", state.tone);
+applyLang();
+if (hasCv()) go(2);
+else if (store.get("seen", false)) go(1);
+else showLanding();

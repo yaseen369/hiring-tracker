@@ -101,8 +101,10 @@ function mockResult(language) {
         "كتبت اختبارات آلية رفعت ثقة الفريق في كل إصدار.",
       ],
       cover_letter:
-        "السادة فريق التوظيف،\n\nأتقدم لوظيفة مطور واجهات خلفية مبتدئ... (هذا نص تجريبي من وضع المحاكاة).\n\nمع خالص التحية،\nياسين",
+        "السادة فريق التوظيف،\n\nأتقدم لوظيفة مطور واجهات خلفية مبتدئ... (هذا نص تجريبي من وضع المحاكاة).\n\nمع خالص التحية،\nلينا",
       interview_tips: ["راجع أساسيات Docker.", "جهّز مثالاً عن مشروع FastAPI.", "تدرّب على أسئلة SQL."],
+      email_subject: "طلب وظيفة: مطور واجهات خلفية مبتدئ",
+      email_body: "السلام عليكم،\n\nأرفقت سيرتي الذاتية للتقديم على وظيفة مطور واجهات خلفية مبتدئ. (نص تجريبي).\n\nمع التحية",
     };
   }
   return {
@@ -118,7 +120,9 @@ function mockResult(language) {
       "Wrote automated tests that made every release safer to ship.",
     ],
     cover_letter:
-      "Dear Hiring Team,\n\nI am applying for the Junior Backend Developer role... (this is sample text from mock mode).\n\nBest regards,\nYaseen",
+      "Dear Hiring Team,\n\nI am applying for the Junior Backend Developer role... (this is sample text from mock mode).\n\nBest regards,\nLina",
     interview_tips: ["Review Docker basics.", "Prepare a FastAPI project story.", "Practice SQL questions."],
+    email_subject: "Application: Junior Backend Developer",
+    email_body: "Hello,\n\nPlease find my CV attached for the Junior Backend Developer role. (Sample text from mock mode.)\n\nBest regards",
   };
 }

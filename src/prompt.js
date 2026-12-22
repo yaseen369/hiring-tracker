@@ -76,6 +76,8 @@ export function buildMessages({ jobPost, cv, name, language, tone }) {
     '  "cv_bullets": string[] (5-7 rewritten CV bullet points for this job),',
     '  "cover_letter": string (use \\n for line breaks),',
     '  "interview_tips": string[] (3 short tips to prepare for this job)',
+    '  "email_subject": string (subject line for applying by email),',
+    '  "email_body": string (a short 3-4 sentence email to send with the CV; use \\n for line breaks)',
     "}",
   ].join("\n");
 
@@ -190,5 +192,7 @@ export function parseModelOutput(text) {
     cv_bullets: asList(obj.cv_bullets).map((b) => b.replace(/^[-•*]\s*/, "")),
     cover_letter: asString(obj.cover_letter).replace(/\\n/g, "\n"),
     interview_tips: asList(obj.interview_tips),
+    email_subject: asString(obj.email_subject),
+    email_body: asString(obj.email_body).replace(/\\n/g, "\n"),
   };
 }

@@ -12,14 +12,17 @@
 
 ## Features
 
-- **Match score** from 0 to 100, with the skills you already show and the ones to work on
-- **5 to 7 CV bullet points** rewritten for the job, using only what is in your CV (no invented experience)
-- **Cover letter** in English or Modern Standard Arabic, in a professional, friendly or confident tone, editable before you copy or download it
+- **Three simple steps:** add your CV, paste the job, get your application. Returning users skip straight to step 2.
+- **CV upload:** PDF, Word (.docx) or text, read in the browser (pdf.js and mammoth), so the file itself is never uploaded
+- **Match score** with the skills you already show and the ones the job also asks for
+- **Cover letter** in English or Modern Standard Arabic, in a professional, friendly or confident tone; edit it, copy it or download it as a Word file
+- **5 to 7 CV bullet points** rewritten for the job, using only what is in your CV (no invented experience); tap one to copy it
+- **Ready-to-send email** (subject and message) for applying by email
 - **Interview tips** for the role
-- **Bilingual interface** with full right-to-left layout for Arabic, light and dark mode
-- **PDF upload**: the CV is read in the browser with pdf.js, so the file itself is never uploaded
-- **Private by design**: nothing is stored on the server; "Remember my CV" keeps it only in your own browser
-- **Free to run**: Cloudflare Workers + Workers AI free tier, no API keys, no database
+- **Recent applications** saved on your device, so you can reopen past results
+- **Bilingual interface** with full right-to-left layout for Arabic, mobile-first, light and dark mode
+- **Private by design:** nothing is stored on the server; your CV and history stay in your own browser
+- **Free to run:** Cloudflare Workers + Workers AI free tier, no API keys, no database
 
 ## How it works
 
@@ -38,7 +41,7 @@ Worker parses and cleans the JSON → browser renders the result
 
 | Part | Tech |
 |---|---|
-| Front end | Vanilla JS, CSS (logical properties for RTL), pdf.js from jsDelivr |
+| Front end | Vanilla JS, CSS (logical properties for RTL), pdf.js and mammoth.js from jsDelivr |
 | Back end | Cloudflare Worker (ES modules) with static assets |
 | AI model | Google Gemma 4 26B A4B on Cloudflare Workers AI |
 | Tests | Node's built-in test runner (`node --test`) |
@@ -103,13 +106,13 @@ Then open <http://localhost:8787>.
 }
 ```
 
-Returns `{ "result": { job_title, company, match_score, summary, matched_skills[], missing_skills[], cv_bullets[], cover_letter, interview_tips[] }, "model": "..." }`.
+Returns `{ "result": { job_title, company, match_score, summary, matched_skills[], missing_skills[], cv_bullets[], cover_letter, interview_tips[], email_subject, email_body }, "model": "..." }`.
 
 `GET /api/health` returns `{ "ok": true, "model": "..." }`.
 
 ## Ideas for later
 
-- Export the cover letter as a Word or PDF file
+- Export the cover letter as a PDF
 - Save past applications (Cloudflare D1)
 - More output languages (Turkish, French)
 - Per-IP rate limiting for a busy public demo

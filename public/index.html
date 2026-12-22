@@ -3,151 +3,249 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Job Helper · Cover letter &amp; CV points in English or Arabic</title>
-  <meta name="description" content="Paste a job post and your CV. Get a tailored cover letter, CV bullet points and a skills match in English or Arabic. Free." />
-  <meta property="og:title" content="Job Helper · مساعد التقديم على الوظائف" />
-  <meta property="og:description" content="Tailored cover letters and CV points in English or Arabic, powered by open AI models." />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📝</text></svg>" />
+  <title>Job Helper · Cover letters and CV points in English or Arabic</title>
+  <meta name="description" content="Upload your CV once, paste any job post, and get a tailored cover letter, CV points, an application email and a skills check in English or Arabic. Free, no sign-up." />
+  <meta name="theme-color" content="#1240e0" />
+  <meta property="og:title" content="Job Helper · مساعد الوظائف" />
+  <meta property="og:description" content="A cover letter written for this job, in 30 seconds. English or Arabic. Free, no sign-up." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231240e0'/%3E%3Cpath d='M9 17l5 5 9-11' stroke='white' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <span class="logo" aria-hidden="true">📝</span>
-      <span data-i18n="appName">Job Helper</span>
-    </div>
-    <button id="langToggle" class="ghost" type="button" aria-label="Switch language">العربية</button>
+  <header class="bar">
+    <a class="brand" href="#" id="homeLink">
+      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="currentColor"/><path d="M9 17l5 5 9-11" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span data-t="appName">Job Helper</span>
+    </a>
+    <button id="langBtn" class="pill" type="button">العربية</button>
   </header>
 
-  <main class="wrap">
-    <section class="hero">
-      <h1 data-i18n="heroTitle">Apply smarter, in English or Arabic</h1>
-      <p data-i18n="heroText">Paste a job post and your CV. Get a matching cover letter, stronger CV points and a skills check in seconds.</p>
-    </section>
-
-    <form id="form" class="card form" novalidate>
-      <div class="grid2">
-        <label class="field">
-          <span class="label" data-i18n="jobLabel">Job post</span>
-          <textarea id="jobPost" rows="12" required data-i18n-placeholder="jobPlaceholder"
-            placeholder="Paste the full job description here…"></textarea>
-          <span class="count" id="jobCount">0</span>
-        </label>
-
-        <label class="field">
-          <span class="label-row">
-            <span class="label" data-i18n="cvLabel">Your CV</span>
-            <span class="upload">
-              <input type="file" id="cvFile" accept=".pdf,.txt,.md,application/pdf,text/plain" hidden />
-              <button type="button" class="link" id="uploadBtn" data-i18n="uploadBtn">Upload PDF</button>
-            </span>
-          </span>
-          <textarea id="cv" rows="12" required data-i18n-placeholder="cvPlaceholder"
-            placeholder="Paste your CV text, or upload a PDF…"></textarea>
-          <span class="count" id="cvCount">0</span>
-        </label>
+  <!-- ============ Landing (first visit) ============ -->
+  <section id="landing" class="landing" hidden>
+    <div class="landing-in">
+      <div class="pitch">
+        <h1 data-t="heroTitle">A cover letter written for this job, in 30 seconds</h1>
+        <p class="lead" data-t="heroText">Upload your CV once. Paste any job post. Get a tailored cover letter, stronger CV points and a skills check in English or Arabic.</p>
+        <button class="btn primary big" id="startBtn" type="button" data-t="startBtn">Get started, it's free</button>
+        <ul class="trust">
+          <li data-t="trust1">No sign-up</li>
+          <li data-t="trust2">Your CV stays on your device</li>
+          <li data-t="trust3">English and Arabic</li>
+        </ul>
       </div>
-
-      <div class="options">
-        <label class="field small">
-          <span class="label" data-i18n="nameLabel">Your name (optional)</span>
-          <input id="name" type="text" maxlength="80" autocomplete="name" />
-        </label>
-
-        <fieldset class="field small">
-          <legend class="label" data-i18n="outLangLabel">Write it in</legend>
-          <div class="seg">
-            <input type="radio" name="language" id="lang-en" value="en" checked />
-            <label for="lang-en">English</label>
-            <input type="radio" name="language" id="lang-ar" value="ar" />
-            <label for="lang-ar">العربية</label>
+      <div class="preview" aria-hidden="true">
+        <div class="pv-card">
+          <div class="pv-head">
+            <div class="pv-ring"><span>86</span></div>
+            <div>
+              <b data-t="pvTitle">Frontend Developer</b>
+              <small data-t="pvSub">Strong match: React, TypeScript, REST APIs</small>
+            </div>
           </div>
-        </fieldset>
+          <div class="pv-tabs"><span class="on" data-t="tabLetter">Cover letter</span><span data-t="tabPoints">CV points</span><span data-t="tabSkills">Skills</span></div>
+          <p class="pv-text" data-t="pvText">Dear Hiring Team, I'm excited to apply for the Frontend Developer role. In my graduation project I built a React and TypeScript dashboard that…</p>
+          <div class="pv-lines"><i></i><i></i><i class="short"></i></div>
+          <div class="pv-chips"><span>React</span><span>TypeScript</span><span>REST</span><span class="miss">Jest</span></div>
+        </div>
+      </div>
+    </div>
+    <ol class="how">
+      <li><b data-t="how1t">Add your CV</b><span data-t="how1">Upload a PDF or Word file once. It's remembered on this device.</span></li>
+      <li><b data-t="how2t">Paste the job</b><span data-t="how2">Copy the job post from LinkedIn, Bayt, Wuzzuf or any site.</span></li>
+      <li><b data-t="how3t">Copy and apply</b><span data-t="how3">Get your letter, CV points and an email ready to send.</span></li>
+    </ol>
+  </section>
 
-        <label class="field small">
-          <span class="label" data-i18n="toneLabel">Tone</span>
-          <select id="tone">
-            <option value="professional" data-i18n="toneProfessional">Professional</option>
-            <option value="friendly" data-i18n="toneFriendly">Friendly</option>
-            <option value="confident" data-i18n="toneConfident">Confident</option>
-          </select>
+  <!-- ============ App ============ -->
+  <main id="app" class="app" hidden>
+    <nav class="steps" aria-label="Progress">
+      <button type="button" class="step" data-go="1"><i>1</i><span data-t="step1">Your CV</span></button>
+      <span class="line"></span>
+      <button type="button" class="step" data-go="2"><i>2</i><span data-t="step2">The job</span></button>
+      <span class="line"></span>
+      <button type="button" class="step" data-go="3"><i>3</i><span data-t="step3">Results</span></button>
+    </nav>
+
+    <!-- Step 1: CV -->
+    <section class="panel" data-step="1">
+      <h2 data-t="cvTitle">Add your CV</h2>
+      <p class="sub" data-t="cvSub">It's only used to write your application and is never stored on our server.</p>
+
+      <div id="cvEmpty">
+        <label class="drop" id="drop" for="cvFile">
+          <svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0l-4 4m4-4l4 4M5 16v3a1 1 0 001 1h12a1 1 0 001-1v-3" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <b data-t="dropTitle">Drop your CV here or tap to choose</b>
+          <span data-t="dropHint">PDF, Word (.docx) or text file</span>
         </label>
+        <input type="file" id="cvFile" accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" hidden />
+        <div class="or"><span data-t="or">or</span></div>
+        <div class="row-btns">
+          <button type="button" class="btn ghost" id="pasteCvBtn" data-t="pasteCv">Paste CV text</button>
+          <button type="button" class="btn link" id="sampleCvBtn" data-t="sampleCv">Use a sample CV</button>
+        </div>
       </div>
 
-      <label class="remember">
-        <input type="checkbox" id="rememberCv" />
-        <span data-i18n="rememberCv">Remember my CV on this device</span>
-      </label>
+      <div id="cvFilled" hidden>
+        <div class="cv-card">
+          <div class="doc-ic" aria-hidden="true">CV</div>
+          <div class="cv-meta">
+            <b id="cvName">CV</b>
+            <small id="cvInfo"></small>
+          </div>
+          <button type="button" class="btn ghost sm" id="editCvBtn" data-t="edit">Edit</button>
+          <button type="button" class="btn ghost sm" id="replaceCvBtn" data-t="replace">Replace</button>
+        </div>
+        <label class="field" id="cvTextWrap" hidden>
+          <span class="lab" data-t="cvTextLabel">CV text</span>
+          <textarea id="cvText" rows="12" data-tp="cvPlaceholder" placeholder="Paste your CV here…"></textarea>
+        </label>
+        <label class="switch">
+          <input type="checkbox" id="remember" checked />
+          <span class="track"></span>
+          <span data-t="remember">Remember my CV on this device</span>
+        </label>
+      </div>
+      <p class="err" id="cvErr" role="alert" hidden></p>
 
       <div class="actions">
-        <button id="submitBtn" class="primary" type="submit">
-          <span class="spinner" aria-hidden="true"></span>
-          <span data-i18n="generate">Generate</span>
-        </button>
-        <button id="sampleBtn" class="ghost" type="button" data-i18n="trySample">Try a sample</button>
+        <button type="button" class="btn primary" id="toJobBtn" data-t="next">Next</button>
       </div>
-      <p id="error" class="error" role="alert" hidden></p>
-    </form>
+    </section>
 
-    <section id="results" class="results" hidden aria-live="polite">
-      <div class="card match">
-        <div class="ring" id="ring" style="--p:0"><span id="score">0</span></div>
-        <div>
-          <h2 id="jobTitle"></h2>
-          <p id="summary" class="muted"></p>
-        </div>
-      </div>
-
-      <div class="grid2">
-        <div class="card">
-          <h3 data-i18n="matched">Skills you match</h3>
-          <ul id="matched" class="chips ok"></ul>
-        </div>
-        <div class="card">
-          <h3 data-i18n="missing">Skills to work on</h3>
-          <ul id="missing" class="chips warn"></ul>
-        </div>
+    <!-- Step 2: Job -->
+    <section class="panel" data-step="2" hidden>
+      <h2 data-t="jobTitle">Paste the job post</h2>
+      <p class="sub" data-t="jobSub">Copy everything from the job page: title, company, duties and requirements.</p>
+      <label class="field">
+        <span class="sr" data-t="jobTitle">Paste the job post</span>
+        <textarea id="jobText" rows="10" data-tp="jobPlaceholder" placeholder="Paste the job description here…"></textarea>
+        <span class="count" id="jobCount"></span>
+      </label>
+      <div class="row-btns tight">
+        <button type="button" class="btn link" id="pasteJobBtn" data-t="pasteClip">Paste from clipboard</button>
+        <button type="button" class="btn link" id="sampleJobBtn" data-t="sampleJob">Use a sample job</button>
       </div>
 
-      <div class="card">
-        <div class="card-head">
-          <h3 data-i18n="bullets">CV points for this job</h3>
-          <button class="ghost sm" type="button" data-copy="bullets" data-i18n="copy">Copy</button>
-        </div>
-        <ul id="bulletsList" class="bullets"></ul>
-      </div>
-
-      <div class="card">
-        <div class="card-head">
-          <h3 data-i18n="letter">Cover letter</h3>
-          <div class="btns">
-            <button class="ghost sm" type="button" data-copy="letter" data-i18n="copy">Copy</button>
-            <button class="ghost sm" type="button" id="downloadBtn" data-i18n="download">Download</button>
+      <div class="opts">
+        <div class="opt">
+          <span class="lab" data-t="writeIn">Write it in</span>
+          <div class="seg" role="radiogroup" id="outLang">
+            <button type="button" role="radio" data-v="en">English</button>
+            <button type="button" role="radio" data-v="ar">العربية</button>
           </div>
         </div>
-        <textarea id="letter" rows="16" class="letter"></textarea>
-        <p class="muted small" data-i18n="editHint">You can edit the letter before copying it.</p>
+        <div class="opt">
+          <span class="lab" data-t="tone">Tone</span>
+          <div class="seg" role="radiogroup" id="tone">
+            <button type="button" role="radio" data-v="professional" data-t="toneProfessional">Professional</button>
+            <button type="button" role="radio" data-v="friendly" data-t="toneFriendly">Friendly</button>
+            <button type="button" role="radio" data-v="confident" data-t="toneConfident">Confident</button>
+          </div>
+        </div>
+      </div>
+      <p class="err" id="jobErr" role="alert" hidden></p>
+
+      <div class="actions">
+        <button type="button" class="btn ghost" data-go="1" data-t="back">Back</button>
+        <button type="button" class="btn primary" id="generateBtn" data-t="generate">Write my application</button>
       </div>
 
-      <div class="card">
-        <h3 data-i18n="tips">Interview tips</h3>
-        <ul id="tips" class="bullets"></ul>
+      <div id="recentWrap" class="recent" hidden>
+        <h3 data-t="recent">Recent applications</h3>
+        <ul id="recentList"></ul>
+      </div>
+    </section>
+
+    <!-- Step 3: Results -->
+    <section class="panel wide" data-step="3" hidden>
+      <div id="loading" class="loading" hidden>
+        <div class="spin" aria-hidden="true"></div>
+        <ul id="loadSteps">
+          <li data-t="load1">Reading your CV</li>
+          <li data-t="load2">Matching your skills to the job</li>
+          <li data-t="load3">Writing your cover letter</li>
+          <li data-t="load4">Polishing the final version</li>
+        </ul>
+        <p class="sub" data-t="loadHint">This usually takes 10 to 30 seconds.</p>
+      </div>
+
+      <div id="failed" class="failed" hidden>
+        <p class="err" id="genErr"></p>
+        <div class="actions">
+          <button type="button" class="btn ghost" data-go="2" data-t="back">Back</button>
+          <button type="button" class="btn primary" id="retryBtn" data-t="retry">Try again</button>
+        </div>
+      </div>
+
+      <div id="result" hidden>
+        <div class="match">
+          <div class="ring" id="ring"><span id="score">0</span></div>
+          <div class="match-txt">
+            <h2 id="rTitle"></h2>
+            <p id="rSummary"></p>
+          </div>
+        </div>
+
+        <div class="tabs" role="tablist" id="tabs">
+          <button role="tab" type="button" data-tab="letter" data-t="tabLetter">Cover letter</button>
+          <button role="tab" type="button" data-tab="points" data-t="tabPoints">CV points</button>
+          <button role="tab" type="button" data-tab="email" data-t="tabEmail">Email</button>
+          <button role="tab" type="button" data-tab="skills" data-t="tabSkills">Skills</button>
+          <button role="tab" type="button" data-tab="tips" data-t="tabTips">Interview</button>
+        </div>
+
+        <div class="tabpane" data-pane="letter">
+          <textarea id="letter" class="doc" rows="18" aria-label="Cover letter"></textarea>
+          <div class="tools">
+            <button type="button" class="btn primary sm" data-copy="letter" data-t="copy">Copy</button>
+            <button type="button" class="btn ghost sm" id="dlWord" data-t="dlWord">Download Word</button>
+            <span class="hint" data-t="editHint">You can edit the text before copying.</span>
+          </div>
+        </div>
+
+        <div class="tabpane" data-pane="points" hidden>
+          <p class="sub" data-t="pointsHint">Add these to the experience or projects part of your CV. Tap one to copy it.</p>
+          <ul id="points" class="points"></ul>
+          <div class="tools"><button type="button" class="btn primary sm" data-copy="points" data-t="copyAll">Copy all</button></div>
+        </div>
+
+        <div class="tabpane" data-pane="email" hidden>
+          <label class="field"><span class="lab" data-t="subject">Subject</span><input id="emailSubject" type="text" /></label>
+          <label class="field"><span class="lab" data-t="message">Message</span><textarea id="emailBody" class="doc" rows="8"></textarea></label>
+          <div class="tools"><button type="button" class="btn primary sm" data-copy="email" data-t="copy">Copy</button></div>
+        </div>
+
+        <div class="tabpane" data-pane="skills" hidden>
+          <h3 data-t="matched">You already show</h3>
+          <ul id="matched" class="chips ok"></ul>
+          <h3 data-t="missing">The job also asks for</h3>
+          <ul id="missing" class="chips warn"></ul>
+          <p class="sub" data-t="missingHint">Don't claim these. Say you're learning them, or build a small project that shows them.</p>
+        </div>
+
+        <div class="tabpane" data-pane="tips" hidden>
+          <ol id="tips" class="tips"></ol>
+        </div>
+
+        <div class="after">
+          <button type="button" class="btn primary" id="newJobBtn" data-t="newJob">Try another job</button>
+          <button type="button" class="btn ghost" id="regenBtn" data-t="regen">Write it again</button>
+          <button type="button" class="btn ghost" id="switchLangBtn"></button>
+        </div>
       </div>
     </section>
   </main>
 
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
   <footer class="foot">
-    <p data-i18n="privacy">Your CV is sent only to generate this answer and is not stored on the server.</p>
-    <p>
-      <span data-i18n="madeBy">Made by</span>
-      <a href="https://yaseen369.github.io" target="_blank" rel="noopener">Yaseen Abdelrhman</a>
-      · <a href="https://github.com/yaseen369/hiring-tracker" target="_blank" rel="noopener">GitHub</a>
-    </p>
+    <span data-t="privacy">Your CV is sent only to write your answer and is never stored on our server.</span>
+    <span><span data-t="madeBy">Made by</span> <a href="https://yaseen369.github.io" target="_blank" rel="noopener">Yaseen Abdelrhman</a> · <a href="https://github.com/yaseen369/hiring-tracker" target="_blank" rel="noopener">GitHub</a></span>
   </footer>
 
-  <script type="module" src="/app.js"></script>
+  <script type="module" src="app.js"></script>
 </body>
 </html>
