@@ -19,7 +19,7 @@ const T = {
     pvTitle: "Frontend Developer", pvSub: "Strong match: React, TypeScript, REST APIs",
     pvText: "Dear Hiring Team, I'm excited to apply for the Frontend Developer role. In my graduation project I built a React and TypeScript dashboard that…",
     how1t: "Add your CV", how1: "Upload a PDF or Word file once. It's remembered on this device.",
-    how2t: "Paste the job", how2: "Copy the job post from LinkedIn, Bayt, Wuzzuf or any site.",
+    how2t: "Add the job", how2: "Paste the job link or the job text from LinkedIn, Bayt, Wuzzuf or any site.",
     how3t: "Copy and apply", how3: "Get your letter, CV points and an email ready to send.",
     step1: "Your CV", step2: "The job", step3: "Results",
     cvTitle: "Add your CV", cvSub: "It's only used to write your application and is never stored on our server.",
@@ -27,7 +27,11 @@ const T = {
     or: "or", pasteCv: "Paste CV text", sampleCv: "Use a sample CV",
     edit: "Edit", replace: "Replace", cvTextLabel: "CV text", cvPlaceholder: "Paste your CV here…",
     remember: "Remember my CV on this device", next: "Next", back: "Back",
-    jobTitle: "Paste the job post", jobSub: "Copy everything from the job page: title, company, duties and requirements.",
+    jobTitle: "Add the job", jobSub: "Paste a link to the job, or copy everything from the job page.",
+    linkLabel: "Job link", linkPlaceholder: "Paste a job link: https://…", getJob: "Get job", orPaste: "or paste the job text",
+    gettingJob: "Reading the job…", jobLoaded: "Job loaded. Check it below, then write your application.",
+    linkBlocked: "This site doesn't let us read the job. Please open the link, copy the job text and paste it below.",
+    badUrl: "Please paste a full link that starts with https://",
     jobPlaceholder: "Paste the job description here…", pasteClip: "Paste from clipboard", sampleJob: "Use a sample job",
     writeIn: "Write it in", tone: "Tone", toneProfessional: "Professional", toneFriendly: "Friendly", toneConfident: "Confident",
     generate: "Write my application", recent: "Recent applications",
@@ -57,6 +61,7 @@ const T = {
     matchHigh: "Strong match", matchMid: "Good match", matchLow: "Partial match",
     demoNote: "Preview: this is a sample answer.",
     justNow: "just now",
+    partial: "The answer was a bit long and may be cut short. Try \"Write it again\" if anything is missing.",
   },
   ar: {
     appName: "مساعد الوظائف",
@@ -67,7 +72,7 @@ const T = {
     pvTitle: "مطور واجهات أمامية", pvSub: "تطابق قوي: React و TypeScript و REST",
     pvText: "السادة فريق التوظيف، يسعدني التقدم لوظيفة مطور الواجهات الأمامية. في مشروع تخرجي بنيت لوحة تحكم باستخدام React و TypeScript…",
     how1t: "أضف سيرتك", how1: "ارفع ملف PDF أو Word مرة واحدة، ونحفظه على هذا الجهاز.",
-    how2t: "الصق الوظيفة", how2: "انسخ إعلان الوظيفة من لينكدإن أو بيت أو وظّف أو أي موقع.",
+    how2t: "أضف الوظيفة", how2: "الصق رابط الوظيفة أو نصها من لينكدإن أو بيت أو وظّف أو أي موقع.",
     how3t: "انسخ وقدّم", how3: "احصل على الخطاب ونقاط السيرة ورسالة بريد جاهزة للإرسال.",
     step1: "سيرتك", step2: "الوظيفة", step3: "النتيجة",
     cvTitle: "أضف سيرتك الذاتية", cvSub: "نستخدمها فقط لكتابة طلبك، ولا تُحفظ على خادمنا.",
@@ -75,7 +80,11 @@ const T = {
     or: "أو", pasteCv: "الصق نص السيرة", sampleCv: "جرّب سيرة نموذجية",
     edit: "تعديل", replace: "استبدال", cvTextLabel: "نص السيرة", cvPlaceholder: "الصق سيرتك الذاتية هنا…",
     remember: "احفظ سيرتي على هذا الجهاز", next: "التالي", back: "رجوع",
-    jobTitle: "الصق إعلان الوظيفة", jobSub: "انسخ كل ما في صفحة الوظيفة: المسمى والشركة والمهام والمتطلبات.",
+    jobTitle: "أضف الوظيفة", jobSub: "الصق رابط الوظيفة، أو انسخ كل ما في صفحة الوظيفة.",
+    linkLabel: "رابط الوظيفة", linkPlaceholder: "الصق رابط الوظيفة: https://…", getJob: "جلب الوظيفة", orPaste: "أو الصق نص الوظيفة",
+    gettingJob: "نقرأ الوظيفة…", jobLoaded: "تم جلب الوظيفة. راجعها بالأسفل ثم اكتب طلبك.",
+    linkBlocked: "هذا الموقع لا يسمح لنا بقراءة الوظيفة. افتح الرابط وانسخ نص الوظيفة والصقه بالأسفل.",
+    badUrl: "الصق رابطاً كاملاً يبدأ بـ https://",
     jobPlaceholder: "الصق وصف الوظيفة هنا…", pasteClip: "لصق من الحافظة", sampleJob: "جرّب وظيفة نموذجية",
     writeIn: "لغة الكتابة", tone: "الأسلوب", toneProfessional: "رسمي", toneFriendly: "ودود", toneConfident: "واثق",
     generate: "اكتب طلبي", recent: "طلبات سابقة",
@@ -105,6 +114,7 @@ const T = {
     matchHigh: "تطابق قوي", matchMid: "تطابق جيد", matchLow: "تطابق جزئي",
     demoNote: "معاينة: هذه إجابة نموذجية.",
     justNow: "الآن",
+    partial: "كانت الإجابة طويلة وقد تكون ناقصة. اضغط «اكتبه من جديد» إن نقص شيء.",
   },
 };
 
@@ -397,7 +407,64 @@ $("pasteJobBtn").addEventListener("click", async () => {
   } catch { toast(t("noClip")); $("jobText").focus(); }
 });
 
+/* Job link */
+const URL_ONLY = /^\s*https?:\/\/\S+\s*$/i;
+function linkNote(msg, ok = false) {
+  const el = $("linkMsg");
+  el.textContent = msg;
+  el.hidden = !msg;
+  el.classList.toggle("ok", ok);
+}
+
+async function loadJobLink(raw) {
+  const url = String(raw || "").trim();
+  if (!/^https?:\/\//i.test(url)) { linkNote(t("badUrl")); return; }
+  const btn = $("loadUrlBtn");
+  btn.classList.add("loading");
+  btn.textContent = t("gettingJob");
+  linkNote("");
+  try {
+    let data;
+    if (DEMO) {
+      await new Promise((r) => setTimeout(r, 1200));
+      data = { text: SAMPLE_JOB };
+    } else {
+      const res = await fetch("/api/fetch-job", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ url }),
+      });
+      data = await res.json().catch(() => null);
+      if (!res.ok || !data || !data.text) {
+        linkNote(data && data.code === "bad_url" ? t("badUrl") : t("linkBlocked"));
+        if (URL_ONLY.test($("jobText").value)) $("jobText").value = state.job = "";
+        updateJobCount();
+        $("jobText").focus();
+        return;
+      }
+    }
+    $("jobText").value = state.job = data.text;
+    updateJobCount();
+    linkNote(t("jobLoaded"), true);
+  } catch {
+    linkNote(t("network"));
+  } finally {
+    btn.classList.remove("loading");
+    btn.textContent = t("getJob");
+  }
+}
+
+$("linkForm").addEventListener("submit", (e) => { e.preventDefault(); loadJobLink($("jobUrl").value); });
+// Someone pastes a link straight into the text box: load it for them.
+$("jobText").addEventListener("paste", () => {
+  setTimeout(() => {
+    const v = $("jobText").value;
+    if (URL_ONLY.test(v)) { $("jobUrl").value = v.trim(); loadJobLink(v); }
+  }, 0);
+});
+
 $("generateBtn").addEventListener("click", () => {
+  if (URL_ONLY.test(state.job)) { $("jobUrl").value = state.job.trim(); loadJobLink(state.job); return; }
   if (state.job.trim().length < 40) { showErr("jobErr", t("jobShort")); $("jobText").focus(); return; }
   generate();
 });
@@ -450,6 +517,7 @@ async function generate() {
     }
     state.result = data.result;
     state.resultLang = state.outLang;
+    if (data.partial) toast(t("partial"));
     addRecent(state.result, state.resultLang, state.job);
     stopLoading();
     renderResult();
@@ -473,6 +541,8 @@ $("switchLangBtn").addEventListener("click", () => {
 });
 $("newJobBtn").addEventListener("click", () => {
   $("jobText").value = state.job = "";
+  $("jobUrl").value = "";
+  linkNote("");
   updateJobCount();
   state.result = null;
   go(2);

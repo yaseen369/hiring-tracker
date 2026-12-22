@@ -12,7 +12,8 @@
 
 ## Features
 
-- **Three simple steps:** add your CV, paste the job, get your application. Returning users skip straight to step 2.
+- **Three simple steps:** add your CV, add the job, get your application. Returning users skip straight to step 2.
+- **Job link or text:** paste a job link and the app reads the post (using schema.org JobPosting data when the site has it); sites that block reading, like LinkedIn, fall back to pasting the text
 - **CV upload:** PDF, Word (.docx) or text, read in the browser (pdf.js and mammoth), so the file itself is never uploaded
 - **Match score** with the skills you already show and the ones the job also asks for
 - **Cover letter** in English or Modern Standard Arabic, in a professional, friendly or confident tone; edit it, copy it or download it as a Word file
@@ -57,8 +58,9 @@ hiring-tracker/
 │   ├── styles.css
 │   └── app.js
 ├── src/
-│   ├── index.js       # Worker: /api/generate and /api/health
-│   └── prompt.js      # prompt, input checks, JSON parsing
+│   ├── index.js       # Worker: /api/generate, /api/fetch-job, /api/health
+│   ├── prompt.js      # prompt, input checks, answer parsing
+│   └── extract.js     # safe job-link reading
 ├── test/
 │   └── prompt.test.js
 ├── wrangler.jsonc       # real config (uses Workers AI)
@@ -107,6 +109,8 @@ Then open <http://localhost:8787>.
 ```
 
 Returns `{ "result": { job_title, company, match_score, summary, matched_skills[], missing_skills[], cv_bullets[], cover_letter, interview_tips[], email_subject, email_body }, "model": "..." }`.
+
+`POST /api/fetch-job` with `{ "url": "https://…" }` returns `{ title, company, text }`. Only public http(s) links are fetched (no private or local addresses, 10 s and 2 MB limits).
 
 `GET /api/health` returns `{ "ok": true, "model": "..." }`.
 

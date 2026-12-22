@@ -54,7 +54,7 @@
     </div>
     <ol class="how">
       <li><b data-t="how1t">Add your CV</b><span data-t="how1">Upload a PDF or Word file once. It's remembered on this device.</span></li>
-      <li><b data-t="how2t">Paste the job</b><span data-t="how2">Copy the job post from LinkedIn, Bayt, Wuzzuf or any site.</span></li>
+      <li><b data-t="how2t">Add the job</b><span data-t="how2">Paste the job link or the job text from LinkedIn, Bayt, Wuzzuf or any site.</span></li>
       <li><b data-t="how3t">Copy and apply</b><span data-t="how3">Get your letter, CV points and an email ready to send.</span></li>
     </ol>
   </section>
@@ -117,10 +117,17 @@
 
     <!-- Step 2: Job -->
     <section class="panel" data-step="2" hidden>
-      <h2 data-t="jobTitle">Paste the job post</h2>
-      <p class="sub" data-t="jobSub">Copy everything from the job page: title, company, duties and requirements.</p>
+      <h2 data-t="jobTitle">Add the job</h2>
+      <p class="sub" data-t="jobSub">Paste a link to the job, or copy everything from the job page.</p>
+      <form class="linkrow" id="linkForm">
+        <label class="sr" for="jobUrl" data-t="linkLabel">Job link</label>
+        <input id="jobUrl" type="url" inputmode="url" autocomplete="url" data-tp="linkPlaceholder" placeholder="https://… job link" />
+        <button type="submit" class="btn ghost" id="loadUrlBtn" data-t="getJob">Get job</button>
+      </form>
+      <p class="note" id="linkMsg" role="status" hidden></p>
+      <div class="or"><span data-t="orPaste">or paste the job text</span></div>
       <label class="field">
-        <span class="sr" data-t="jobTitle">Paste the job post</span>
+        <span class="sr" data-t="orPaste">or paste the job text</span>
         <textarea id="jobText" rows="10" data-tp="jobPlaceholder" placeholder="Paste the job description here…"></textarea>
         <span class="count" id="jobCount"></span>
       </label>

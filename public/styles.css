@@ -233,6 +233,18 @@ html[lang="ar"] .seg button { font-family: var(--ar); }
 }
 
 .err { color: var(--bad); font-weight: 500; margin: 14px 0 0; }
+.note { margin: 10px 0 0; padding: 10px 14px; border-radius: 10px; background: var(--warn-bg); color: var(--warn); font-weight: 500; }
+.note.ok { background: var(--ok-bg); color: var(--ok); }
+
+.linkrow { display: flex; gap: 8px; }
+.linkrow input {
+  flex: 1; font: 16px var(--body); color: var(--ink); background: var(--card); border: 1px solid var(--line);
+  border-radius: 12px; padding: 0 14px; min-height: 48px; outline: none; direction: ltr;
+}
+.linkrow input:focus { border-color: var(--blue); box-shadow: 0 0 0 4px color-mix(in srgb, var(--blue) 18%, transparent); }
+.linkrow .btn { flex: none; }
+.btn.loading { pointer-events: none; opacity: 0.7; }
+.panel[data-step="2"] .field { margin-top: 0; }
 
 /* Recent */
 .recent { margin-top: 36px; }

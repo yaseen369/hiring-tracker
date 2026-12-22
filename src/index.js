@@ -1,5 +1,6 @@
 // Cloudflare Worker: serves the API. Static files in ./public are served automatically.
-import { MODEL, validateInput, buildMessages, extractText, parseModelOutput } from "./prompt.js";
+import { MODEL, validateInput, buildMessages, extractText, parseAnswer } from "./prompt.js";
+import { checkJobUrl, extractJob, looksBlocked, FETCH_LIMITS } from "./extract.js";
 
 const MAX_BODY_BYTES = 40_000;
 
@@ -19,6 +20,11 @@ export default {
 
     if (url.pathname === "/api/health") {
       return json({ ok: true, model: MODEL, mock: env.MOCK_AI === "1" });
+    }
+
+    if (url.pathname === "/api/fetch-job") {
+      if (request.method !== "POST") return json({ error: "Use POST." }, 405);
+      return handleFetchJob(request, env);
     }
 
     if (url.pathname === "/api/generate") {
@@ -57,34 +63,133 @@ async function handleGenerate(request, env) {
     return json({ code: "no_ai", error: "The AI binding is not configured." }, 500);
   }
 
-  let aiResponse;
-  try {
-    aiResponse = await env.AI.run(MODEL, {
-      messages: buildMessages(input),
-      max_completion_tokens: 3000,
-      temperature: 0.4,
-    });
-  } catch (err) {
-    const msg = String(err && err.message ? err.message : err);
-    console.error("Workers AI error:", msg);
-    if (/neuron|allocation|3036|rate|limit|capacity/i.test(msg)) {
-      return json(
-        { code: "busy", error: "The free daily AI limit was reached or the model is busy. Please try again later." },
-        503,
-      );
+  // Up to two tries: answers can come back cut off or in an unexpected shape.
+  const messages = buildMessages(input);
+  let lastError = null;
+  let lastText = "";
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    let aiResponse;
+    try {
+      aiResponse = await env.AI.run(MODEL, {
+        messages,
+        max_completion_tokens: input.language === "ar" ? 7000 : 5000,
+        temperature: attempt === 1 ? 0.4 : 0.2,
+      });
+    } catch (err) {
+      lastError = String(err && err.message ? err.message : err);
+      console.error(`Workers AI error (try ${attempt}):`, lastError);
+      if (/neuron|allocation|3036|daily/i.test(lastError)) break; // out of free quota: don't retry
+      continue;
     }
+    const text = extractText(aiResponse);
+    const result = parseAnswer(text);
+    const finish = aiResponse?.choices?.[0]?.finish_reason;
+    if (result) {
+      if (attempt > 1) console.log("Succeeded on retry", { language: input.language });
+      return json({ result, model: MODEL, partial: finish === "length" });
+    }
+    lastText = text;
+    console.error(`Unusable answer (try ${attempt})`, {
+      language: input.language,
+      finish,
+      usage: aiResponse?.usage,
+      length: text.length,
+      start: text.slice(0, 300),
+      end: text.slice(-200),
+    });
+  }
+
+  if (lastError && /neuron|allocation|3036|rate|limit|capacity|daily/i.test(lastError)) {
+    return json({ code: "busy", error: "The free daily AI limit was reached or the model is busy. Please try again later." }, 503);
+  }
+  if (lastError && !lastText) {
     return json({ code: "ai_error", error: "The AI model could not answer. Please try again." }, 502);
   }
+  return json({ code: "parse_error", error: "The AI gave an unexpected answer. Please try again." }, 502);
+}
 
-  const text = extractText(aiResponse);
-  const result = parseModelOutput(text);
-  if (!result) {
-    console.error("Could not parse model output:", text.slice(0, 500));
-    return json({ code: "parse_error", error: "The AI gave an unexpected answer. Please try again.", raw: text }, 502);
+async function handleFetchJob(request, env) {
+  let body;
+  try {
+    body = JSON.parse(await request.text());
+  } catch {
+    return json({ code: "bad_request", error: "Request body must be JSON." }, 400);
+  }
+  let url = checkJobUrl(body && body.url);
+  if (!url) return json({ code: "bad_url", error: "Please paste a full job link starting with https://" }, 400);
+
+  if (env.MOCK_AI === "1") {
+    return json({ title: "Junior Backend Developer", company: "Example Co", text: "Junior Backend Developer · Example Co\n\nWe need Python, FastAPI, PostgreSQL and Docker. (Sample text from mock mode.)", source: "mock" });
   }
 
-  return json({ result, model: MODEL });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), FETCH_LIMITS.timeoutMs);
+  try {
+    let res;
+    for (let hop = 0; hop < 4; hop++) {
+      res = await fetch(url.toString(), {
+        redirect: "manual",
+        signal: controller.signal,
+        headers: {
+          "user-agent": "Mozilla/5.0 (compatible; JobHelper/1.0; +https://github.com/yaseen369/hiring-tracker)",
+          accept: "text/html,application/xhtml+xml",
+          "accept-language": "en,ar;q=0.8",
+        },
+      });
+      if (res.status >= 300 && res.status < 400 && res.headers.get("location")) {
+        const next = checkJobUrl(new URL(res.headers.get("location"), url).toString());
+        if (!next) return json({ code: "link_failed", error: "This link redirects somewhere we can't open." }, 422);
+        url = next;
+        continue;
+      }
+      break;
+    }
+    if (!res.ok) {
+      console.log("Job link fetch failed", { host: url.hostname, status: res.status });
+      return json({ code: "link_blocked", error: "This site doesn't let us read the job. Please copy and paste the text instead." }, 422);
+    }
+    const type = res.headers.get("content-type") || "";
+    if (!/text\/html|application\/xhtml/i.test(type)) {
+      return json({ code: "link_failed", error: "That link isn't a web page." }, 422);
+    }
+    const html = await readLimited(res, FETCH_LIMITS.maxBytes);
+    const job = extractJob(html);
+    if (!job || looksBlocked(job.text)) {
+      console.log("Job link had no readable job", { host: url.hostname, found: Boolean(job) });
+      return json({ code: "link_blocked", error: "This site doesn't let us read the job. Please copy and paste the text instead." }, 422);
+    }
+    return json(job);
+  } catch (err) {
+    console.error("Job link error", { host: url.hostname, error: String(err && err.message ? err.message : err) });
+    return json({ code: "link_failed", error: "We couldn't open that link. Please copy and paste the job text instead." }, 422);
+  } finally {
+    clearTimeout(timer);
+  }
 }
+
+async function readLimited(res, maxBytes) {
+  const reader = res.body.getReader();
+  const chunks = [];
+  let size = 0;
+  while (size < maxBytes) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    size += value.byteLength;
+  }
+  reader.cancel().catch(() => {});
+  const all = new Uint8Array(Math.min(size, maxBytes));
+  let off = 0;
+  for (const c of chunks) {
+    const part = c.subarray(0, Math.min(c.byteLength, all.length - off));
+    all.set(part, off);
+    off += part.byteLength;
+    if (off >= all.length) break;
+  }
+  return new TextDecoder("utf-8", { fatal: false }).decode(all);
+}
+
+
 
 function mockResult(language) {
   if (language === "ar") {
