@@ -13,7 +13,11 @@
 ## Features
 
 **Find**
-- **Find jobs:** search remote jobs from [Remotive](https://remotive.com) and [Himalayas](https://himalayas.app) by job title, or let the AI suggest titles from your CV; results are ranked by how well they match your skills, with location, salary and a link to the original post. One tap writes an application for a job or saves it to your tracker. Results are cached (12 h for Remotive, 1 h for Himalayas) to respect each site's limits, and every job links back to its source as their terms ask.
+- **Find jobs:** search by job title (and optionally a country or city), or let the AI suggest titles from your CV. Jobs come from [Remotive](https://remotive.com), [Himalayas](https://himalayas.app) and [Jobicy](https://jobicy.com), plus [Jooble](https://jooble.org) if you add a free key (see below).
+- **Filters:** date posted, workplace (remote, hybrid, on-site), job type, experience level, worldwide only, shows salary, and sort by best match or newest. Filters run in the browser, so they're instant.
+- **Job details:** the full description, how well it matches your CV skills, an Apply link to the original post, and similar jobs.
+- **Saved searches** with a badge for jobs that are new since you last looked.
+- One tap writes an application for a job or saves it to your tracker. Every job links back to its source, as each site's terms ask, and searches are cached (1 to 12 hours) to respect their limits.
 
 **Write**
 - **Three simple steps:** add your CV, add the job, get your application. Returning users skip straight to step 2.
@@ -75,7 +79,7 @@ hiring-tracker/
 ├── src/
 │   ├── index.js       # Worker: /api/generate, /api/fetch-job, /api/health
 │   ├── prompt.js      # prompt, input checks, answer parsing
-│   ├── jobs.js        # job search (Remotive, Himalayas), ranking, caching
+│   ├── jobs.js        # job search (Remotive, Himalayas, Jobicy, Jooble), filters data, ranking, caching
 │   └── extract.js     # safe job-link reading
 ├── test/
 │   └── prompt.test.js
@@ -110,9 +114,18 @@ Then open <http://localhost:8787>.
 
 3. Wrangler prints your live address, for example `https://hiring-tracker.<your-subdomain>.workers.dev`.
 
+## Optional: on-site jobs with Jooble
+
+Remotive, Himalayas and Jobicy list remote jobs. To also get on-site jobs in countries like Egypt or Saudi Arabia, you can add a free Jooble key:
+
+1. Sign up for the REST API at [jooble.org/api/about](https://jooble.org/api/about) (pick your country's site) and read their terms. The key comes by email. The free plan allows 100 searches a day, and the app caches each search for 6 hours.
+2. In the project folder, run `npx wrangler secret put JOOBLE_KEY` and paste the key.
+3. If your key is for a country site (for example `eg.jooble.org`), also run `npx wrangler secret put JOOBLE_HOST` and type that host name.
+4. Open `/api/diag` to check that Jooble works. The key is never stored in the code.
+
 ## Troubleshooting
 
-- Open `/api/diag` on your live site (for example `https://hiring-tracker.<your-subdomain>.workers.dev/api/diag`). It asks each AI model for one word and shows which ones work and the exact error for any that fail. The result is cached for 5 minutes.
+- Open `/api/diag` on your live site (for example `https://hiring-tracker.<your-subdomain>.workers.dev/api/diag`). It asks each AI model for one word and runs one search on each job site, then shows which ones work and the exact error for any that fail. The result is cached for 5 minutes.
 - Run `npx wrangler tail` in the project folder and use the app: every AI or job-site failure is logged with its real reason.
 - Error messages in the app have a small "Details" line with the server's reason.
 - The app tries Gemma 4 first (cheapest), then Mistral Small 3.1 and Llama 3.3 70B as backups.
@@ -135,7 +148,7 @@ Returns `{ "result": { job_title, company, match_score, summary, matched_skills[
 
 `POST /api/extra` with the same fields plus `"kind": "followup" | "thankyou" | "linkedin" | "questions" | "cv"` returns `{ kind, text }`.
 
-`GET /api/jobs?q=python+developer&skills=Python,FastAPI&worldwide=1` returns ranked `{ jobs[], failed[], sources[] }`.
+`GET /api/jobs?q=python+developer&location=Egypt&skills=Python,FastAPI` returns ranked `{ jobs[], failed[], counts, sources[] }`. Each job has `title, company, location, worldwide, workplace, type, level, salary, posted, url, apply, match, text`.
 
 `POST /api/cv-profile` with `{ "cv": "…" }` returns `{ titles[], skills[] }`.
 

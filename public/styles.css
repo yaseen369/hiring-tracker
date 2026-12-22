@@ -449,3 +449,43 @@ html[lang="ar"] .filters button { font-family: var(--ar); }
 .btn.outline-light:hover { background: rgba(255,255,255,0.12); }
 .detail { color: var(--muted); font-size: 0.82rem; margin: 6px 0 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .err, #extraState { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* ---------- Find jobs v2 ---------- */
+.find-form { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) auto; gap: 8px; }
+.find-form input {
+  font: 16px var(--body); color: var(--ink); background: var(--card); border: 1px solid var(--line);
+  border-radius: 12px; padding: 0 14px; min-height: 48px; outline: none;
+}
+html[lang="ar"] .find-form input { font-family: var(--ar); }
+.find-form input:focus { border-color: var(--blue); box-shadow: 0 0 0 4px color-mix(in srgb, var(--blue) 18%, transparent); }
+@media (max-width: 640px) { .find-form { grid-template-columns: minmax(0, 1fr); } }
+.saved-searches { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+.saved-searches .ss { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 999px; background: var(--card); overflow: hidden; }
+.saved-searches .ss button { background: none; border: 0; color: var(--ink); font: 500 0.9rem var(--body); min-height: 38px; padding: 0 12px; cursor: pointer; }
+.saved-searches .ss button + button { padding: 0 10px; color: var(--muted); border-inline-start: 1px solid var(--line); }
+.saved-searches .new { background: var(--bad); color: #fff; border-radius: 999px; padding: 0 7px; font-size: 0.75rem; margin-inline-start: 6px; }
+.filter-bar { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 8px; margin-top: 16px; align-items: flex-end; scrollbar-width: thin; }
+.filter-bar label { display: flex; flex-direction: column; gap: 4px; flex: none; font-size: 0.78rem; color: var(--muted); }
+.filter-bar select {
+  font: 500 0.92rem var(--body); color: var(--ink); background: var(--card); border: 1px solid var(--line);
+  border-radius: 10px; min-height: 40px; padding: 0 8px; cursor: pointer;
+}
+html[lang="ar"] .filter-bar select { font-family: var(--ar); }
+.filter-bar select.set { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }
+.job-card { cursor: pointer; transition: border-color 0.15s; }
+.job-card:hover { border-color: var(--blue); }
+.job-card .tag-new { background: var(--bad); color: #fff; border-radius: 6px; padding: 1px 6px; font-size: 0.72rem; font-weight: 600; margin-inline-start: 8px; vertical-align: middle; }
+.job-meta .pill-sm { background: var(--zone); border-radius: 6px; padding: 1px 8px; }
+.more-btn { display: flex; margin: 16px auto 0; }
+.job-dialog { max-width: min(760px, calc(100vw - 24px)); width: 100%; max-height: calc(100vh - 32px); overflow-y: auto; }
+.jd-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.jd-head h2 { font-size: 1.45rem; }
+.jd-head .sub { margin: 4px 0 8px; }
+.jd-match { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 14px 0; }
+.jd-match h3 { margin-top: 10px; font-size: 0.95rem; }
+.jd-text { white-space: pre-wrap; line-height: 1.65; font-size: 0.97rem; }
+.job-dialog h3 { margin: 18px 0 8px; }
+.similar { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.similar button { width: 100%; text-align: start; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; cursor: pointer; color: var(--ink); font: inherit; display: flex; justify-content: space-between; gap: 10px; }
+.similar button:hover { border-color: var(--blue); }
+.similar small { color: var(--muted); }

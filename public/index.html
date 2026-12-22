@@ -291,27 +291,77 @@
   <!-- ============ Find jobs ============ -->
   <main id="finder" class="app wide" hidden>
     <h2 data-t="findJobs">Find jobs</h2>
-    <p class="sub" data-t="finderSub">Remote jobs from Remotive and Himalayas, sorted by how well they match you.</p>
-    <form id="findForm" class="linkrow find-row">
+    <p class="sub" data-t="finderSub">Jobs from Remotive, Himalayas and Jobicy, sorted by how well they match you.</p>
+    <form id="findForm" class="find-form">
       <label class="sr" for="findQ" data-t="findLabel">Job title or keywords</label>
       <input id="findQ" type="search" enterkeyhint="search" data-tp="findPh" placeholder="Job title or keywords, e.g. Python developer" />
+      <label class="sr" for="findLoc" data-t="locLabel">Country or city</label>
+      <input id="findLoc" type="search" data-tp="locPh" placeholder="Country or city (optional)" />
       <button type="submit" class="btn primary" id="findBtn" data-t="search">Search</button>
     </form>
     <div class="find-opts">
       <button type="button" class="btn ghost sm" id="suggestBtn" data-t="suggest">Suggest from my CV</button>
-      <label class="switch inline">
-        <input type="checkbox" id="worldwideOnly" />
-        <span class="track"></span>
-        <span data-t="worldwideOnly">Only jobs open worldwide</span>
-      </label>
+      <button type="button" class="btn ghost sm" id="saveSearchBtn" data-t="saveSearch" hidden>Save this search</button>
     </div>
     <div id="titleChips" class="chips pick" hidden></div>
+    <div id="savedSearches" class="saved-searches" hidden></div>
+
+    <div class="filter-bar" id="filterBar" hidden>
+      <label><span data-t="fDate">Date posted</span>
+        <select id="fDate"><option value="" data-t="any">Any time</option><option value="1" data-t="d1">Past 24 hours</option><option value="3" data-t="d3">Past 3 days</option><option value="7" data-t="d7">Past week</option><option value="30" data-t="d30">Past month</option></select></label>
+      <label><span data-t="fWork">Workplace</span>
+        <select id="fWork"><option value="" data-t="any">Any</option><option value="remote" data-t="remote">Remote</option><option value="hybrid" data-t="hybrid">Hybrid</option><option value="onsite" data-t="onsite">On-site</option></select></label>
+      <label><span data-t="fType">Job type</span>
+        <select id="fType"><option value="" data-t="any">Any</option><option value="full-time" data-t="fullTime">Full-time</option><option value="part-time" data-t="partTime">Part-time</option><option value="contract" data-t="contract">Contract</option><option value="internship" data-t="internship">Internship</option></select></label>
+      <label><span data-t="fLevel">Experience</span>
+        <select id="fLevel"><option value="" data-t="any">Any</option><option value="entry" data-t="entry">Entry level and junior</option><option value="mid" data-t="mid">Mid level</option><option value="senior" data-t="senior">Senior</option></select></label>
+      <label><span data-t="fWhere">Open to</span>
+        <select id="fWhere"><option value="" data-t="anyone">Any location</option><option value="worldwide" data-t="worldwideOnly">Worldwide only</option></select></label>
+      <label><span data-t="fSalary">Salary</span>
+        <select id="fSalary"><option value="" data-t="any">Any</option><option value="yes" data-t="withSalary">Shows salary</option></select></label>
+      <label><span data-t="fSort">Sort by</span>
+        <select id="fSort"><option value="match" data-t="bestMatch">Best match</option><option value="date" data-t="newest">Newest</option></select></label>
+      <button type="button" class="btn link" id="clearFilters" data-t="clear">Clear</button>
+    </div>
+
     <p class="err" id="findErr" role="alert" hidden></p>
     <div id="findLoading" class="loading small" hidden><div class="spin" aria-hidden="true"></div><p class="sub" data-t="searching">Searching job boards…</p></div>
     <p class="sub" id="findInfo" hidden></p>
     <ul id="jobList" class="job-list"></ul>
-    <p class="attrib"><span data-t="jobsFrom">Jobs from</span> <a href="https://remotive.com" target="_blank" rel="noopener">Remotive</a> · <a href="https://himalayas.app" target="_blank" rel="noopener">Himalayas</a></p>
+    <button type="button" class="btn ghost more-btn" id="moreJobs" data-t="showMore" hidden>Show more jobs</button>
+    <p class="attrib" id="attrib"><span data-t="jobsFrom">Jobs from</span> <a href="https://remotive.com" target="_blank" rel="noopener">Remotive</a> · <a href="https://himalayas.app" target="_blank" rel="noopener">Himalayas</a> · <a href="https://jobicy.com" target="_blank" rel="noopener">Jobicy</a></p>
   </main>
+
+  <dialog id="jobDialog" class="dialog job-dialog" aria-labelledby="jdTitle">
+    <div class="jd-head">
+      <div>
+        <h2 id="jdTitle"></h2>
+        <p class="sub" id="jdCompany"></p>
+      </div>
+      <button type="button" class="btn ghost sm" id="jdClose" aria-label="Close">✕</button>
+    </div>
+    <div class="job-meta" id="jdMeta"></div>
+    <div class="jd-match">
+      <div class="ats-top"><b id="jdScore"></b><span data-t="matchYou">match with your skills</span></div>
+      <div class="bar"><i id="jdBar"></i></div>
+      <div id="jdSkills" hidden>
+        <h3 data-t="kwFound">In your CV</h3><ul id="jdHave" class="chips ok"></ul>
+        <h3 data-t="jdMissing">Not in your CV</h3><ul id="jdMiss" class="chips warn"></ul>
+      </div>
+    </div>
+    <div class="job-actions">
+      <button type="button" class="btn primary sm" id="jdWrite" data-t="writeApp">Write application</button>
+      <button type="button" class="btn ghost sm" id="jdSave" data-t="saveJob">Save</button>
+      <a class="btn ghost sm" id="jdApply" target="_blank" rel="noopener noreferrer"><span data-t="applyOn">Apply on site</span> ↗</a>
+    </div>
+    <h3 data-t="aboutJob">About the job</h3>
+    <div id="jdText" class="jd-text"></div>
+    <p class="attrib"><span data-t="via">via</span> <a id="jdSource" target="_blank" rel="noopener noreferrer"></a></p>
+    <div id="jdSimilarWrap" hidden>
+      <h3 data-t="similar">Similar jobs</h3>
+      <ul id="jdSimilar" class="similar"></ul>
+    </div>
+  </dialog>
 
   <!-- ============ Tracker ============ -->
   <main id="tracker" class="app wide" hidden>

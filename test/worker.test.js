@@ -49,12 +49,16 @@ test("a model error is reported with its real reason", async () => {
 });
 
 test("diag reports each model", async () => {
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response("{}", { status: 503 });
   const env = { AI: { run: async (model) => { if (model.includes("llama")) throw new Error("boom"); return { choices: [{ message: { content: "OK" }, finish_reason: "stop" }] }; } } };
   const res = await worker.fetch(new Request("https://app.test/api/diag"), env);
   const data = await res.json();
   assert.equal(data.ai_binding, true);
   assert.deepEqual(data.models.map((m) => m.ok), [true, true, false]);
   assert.equal(data.models[2].error, "boom");
+  assert.ok(data.job_sites.some((j) => j.ok === false));
+  globalThis.fetch = realFetch;
 });
 
 test("generate reports busy when the free limit is used up, without retrying", async () => {

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fromRemotive, fromHimalayas, rankJobs, scoreJob, cleanQuery, searchJobs } from "../src/jobs.js";
+import { fromRemotive, fromHimalayas, fromJobicy, fromJooble, rankJobs, scoreJob, cleanQuery, searchJobs, levelOf, jobTypeOf, activeSources } from "../src/jobs.js";
 import worker from "../src/index.js";
 
 const remotiveJob = {
@@ -18,7 +18,8 @@ const himalayasJob = {
 test("normalises Remotive and Himalayas jobs with source links", () => {
   const r = fromRemotive(remotiveJob);
   assert.equal(r.worldwide, true);
-  assert.equal(r.type, "full time");
+  assert.equal(r.type, "full-time");
+  assert.equal(r.level, "entry");
   assert.equal(r.url, remotiveJob.url);
   assert.match(r.text, /Python, FastAPI/);
   const h = fromHimalayas(himalayasJob);
@@ -44,23 +45,82 @@ test("cleanQuery strips odd characters", () => {
   assert.equal(cleanQuery("  C++ <script>dev  "), "C++ script dev");
 });
 
-test("searchJobs uses the cache and keeps going when one source fails", async () => {
-  const realFetch = globalThis.fetch;
-  let calls = 0;
-  globalThis.fetch = async (url) => {
-    calls++;
-    if (String(url).includes("remotive.com")) return new Response(JSON.stringify({ jobs: [remotiveJob] }));
-    return new Response("down", { status: 503 });
+// Sample answers in the shapes the sites' API docs describe (Remotive, Himalayas, Jobicy, Jooble).
+export const jobicyJob = {
+  id: 77, url: "https://jobicy.com/jobs/77-junior-data-analyst", jobTitle: "Junior Data Analyst", companyName: "Delta &amp; Co",
+  jobIndustry: ["Data Science &amp; Analytics"], jobType: ["Full-Time"], jobGeo: "Anywhere", jobLevel: "Any",
+  jobExcerpt: "Analyse data with SQL and Python.", jobDescription: "<p>Analyse data with <strong>SQL</strong> and Python.</p>",
+  pubDate: "2026-12-21 08:00:00", salaryMin: 30000, salaryMax: 40000, salaryCurrency: "USD", salaryPeriod: "yearly",
+};
+const joobleJob = { id: 99, title: "<b>Python</b> Developer", location: "Cairo, Egypt", snippet: "On-site role in Cairo. Python, Django.", salary: "15000 EGP", source: "x", type: "Full-time", link: "https://jooble.org/desc/99", company: "Nile Soft", updated: "2026-12-20T10:00:00.000" };
+
+test("normalises Jobicy and Jooble jobs and classifies them", () => {
+  const j = fromJobicy(jobicyJob);
+  assert.equal(j.company, "Delta & Co");
+  assert.equal(j.type, "full-time");
+  assert.equal(j.level, "entry");
+  assert.equal(j.worldwide, true);
+  assert.equal(j.salary, "USD 30,000–40,000 / yearly");
+  assert.equal(j.text, "Analyse data with SQL and Python.");
+  const o = fromJooble(joobleJob);
+  assert.equal(o.title, "Python Developer");
+  assert.equal(o.workplace, "onsite");
+  assert.equal(o.worldwide, false);
+  assert.equal(levelOf("Senior Engineer"), "senior");
+  assert.equal(levelOf("Software Engineer"), "");
+  assert.equal(jobTypeOf("part_time"), "part-time");
+  assert.deepEqual(activeSources({}), ["remotive", "himalayas", "jobicy"]);
+  assert.deepEqual(activeSources({ JOOBLE_KEY: "k" }), ["remotive", "himalayas", "jobicy", "jooble"]);
+});
+
+function fakeFetch(failHost) {
+  const calls = [];
+  const fn = async (url, init) => {
+    url = String(url);
+    calls.push(url);
+    if (failHost && url.includes(failHost)) return new Response("down", { status: 503 });
+    if (url.includes("remotive.com")) return new Response(JSON.stringify({ "job-count": 1, jobs: [remotiveJob] }));
+    if (url.includes("himalayas.app")) return new Response(JSON.stringify({ jobs: url.includes("page=1") ? [himalayasJob] : [] }));
+    if (url.includes("jobicy.com")) return new Response(JSON.stringify({ jobs: [jobicyJob] }));
+    if (url.includes("jooble.org")) { assert.equal(init.method, "POST"); assert.match(init.body, /"location":"Egypt"/); return new Response(JSON.stringify({ totalCount: 1, jobs: [joobleJob] })); }
+    throw new Error("unexpected " + url);
   };
+  fn.calls = calls;
+  return fn;
+}
+
+test("searchJobs queries every source, caches, and keeps going when one fails", async () => {
+  const realFetch = globalThis.fetch;
+  const f = fakeFetch("himalayas.app");
+  globalThis.fetch = f;
   const store = new Map();
   const cache = { match: async (req) => store.get(req.url)?.clone(), put: async (req, res) => { store.set(req.url, res); } };
   try {
     const first = await searchJobs("python", { cache });
-    assert.equal(first.lists.length, 1);
-    assert.deepEqual(first.failed, ["himalayas"]);
-    const before = calls;
+    assert.equal(first.lists.length, 2);
+    assert.deepEqual(first.failed.map((x) => x.source), ["himalayas"]);
+    assert.match(first.failed[0].error, /503/);
+    assert.deepEqual(first.counts, { remotive: 1, jobicy: 1 });
+    const before = f.calls.length;
     await searchJobs("python", { cache });
-    assert.equal(calls - before, 1); // only the failed source is tried again
+    assert.ok(f.calls.slice(before).every((u) => u.includes("himalayas.app"))); // cached sources not fetched again
+    const withKey = await searchJobs("python", { env: { JOOBLE_KEY: "k" }, location: "Egypt", only: ["jooble"] });
+    assert.equal(withKey.lists[0][0].source, "jooble");
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test("diag checks every AI model and every job site", async () => {
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = fakeFetch(null);
+  try {
+    const env = { AI: { run: async () => ({ choices: [{ message: { content: "OK" }, finish_reason: "stop" }] }) } };
+    const res = await worker.fetch(new Request("https://app.test/api/diag"), env);
+    const d = await res.json();
+    assert.equal(d.models.length, 3);
+    assert.deepEqual(d.job_sites.map((j) => [j.site, j.ok]), [["Remotive", true], ["Himalayas", true], ["Jobicy", true], ["Jooble", null]]);
+    assert.equal(d.summary, "Everything works");
   } finally {
     globalThis.fetch = realFetch;
   }

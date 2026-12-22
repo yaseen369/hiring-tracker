@@ -1,6 +1,6 @@
 // Cloudflare Worker: serves the API. Static files in ./public are served automatically.
 import { MODEL, MODELS, EXTRAS, LIMITS, validateInput, buildMessages, buildExtraMessages, buildProfileMessages, parseProfile, cleanExtra, extractText, parseAnswer } from "./prompt.js";
-import { cleanQuery, rankJobs, searchJobs, SOURCES } from "./jobs.js";
+import { activeSources, cleanQuery, rankJobs, searchJobs, SOURCES } from "./jobs.js";
 import { checkJobUrl, extractJob, looksBlocked, FETCH_LIMITS } from "./extract.js";
 
 const MAX_BODY_BYTES = 40_000;
@@ -168,7 +168,7 @@ async function handleExtra(request, env) {
 // Results are cached for 5 minutes so the page can't be used to burn the free AI quota.
 async function handleDiag(env) {
   const cache = globalThis.caches ? caches.default : null;
-  const key = new Request("https://diag.internal/v1");
+  const key = new Request("https://diag.internal/v2");
   if (cache) {
     const hit = await cache.match(key);
     if (hit) return new Response(hit.body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-cached": "1" } });
@@ -186,6 +186,19 @@ async function handleDiag(env) {
       }
     }
   }
+  report.job_sites = [];
+  for (const id of Object.keys(SOURCES)) {
+    if (!activeSources(env).includes(id)) {
+      report.job_sites.push({ site: SOURCES[id].name, ok: null, note: "Not set up (needs a free key added as a secret)" });
+      continue;
+    }
+    const t0 = Date.now();
+    const { lists, failed } = await searchJobs("developer", { env, only: [id], location: "Egypt" });
+    report.job_sites.push(failed.length
+      ? { site: SOURCES[id].name, ok: false, ms: Date.now() - t0, error: failed[0].error }
+      : { site: SOURCES[id].name, ok: lists[0].length > 0, ms: Date.now() - t0, jobs_found: lists[0].length, first: lists[0][0] ? lists[0][0].title : null });
+  }
+  report.summary = report.models.every((m) => m.ok) && report.job_sites.every((j) => j.ok !== false) ? "Everything works" : "Something failed: see the entries with ok: false";
   const body = JSON.stringify(report, null, 2);
   if (cache) await cache.put(key, new Response(body, { headers: { "content-type": "application/json", "cache-control": "public, max-age=300" } }));
   return new Response(body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
@@ -195,29 +208,32 @@ async function handleJobs(url, env) {
   const query = cleanQuery(url.searchParams.get("q"));
   if (query.length < 2) return json({ code: "bad_request", error: "Type a job title or a few keywords." }, 400);
   const skills = String(url.searchParams.get("skills") || "").split(",").map((x) => x.trim()).filter(Boolean).slice(0, 15);
-  const worldwideOnly = url.searchParams.get("worldwide") === "1";
-  const sources = Object.entries(SOURCES).map(([id, s]) => ({ id, name: s.name, home: s.home }));
+  const location = cleanQuery(url.searchParams.get("location"));
+  const sources = activeSources(env).map((id) => ({ id, name: SOURCES[id].name, home: SOURCES[id].home }));
 
   if (env.MOCK_AI === "1") {
     const now = Date.now();
+    const base = { tags: [], expires: null };
     const sample = [
-      { id: "remotive-1", source: "remotive", title: "Junior Python Developer", company: "Example Labs", location: "Worldwide", worldwide: true, type: "full time", salary: "", posted: now - 86400000, url: "https://remotive.com/remote-jobs/software-dev/example-1", apply: "https://remotive.com/remote-jobs/software-dev/example-1", tags: ["python", "fastapi"], excerpt: "Build APIs with Python and FastAPI. (Sample job from mock mode.)", text: "Junior Python Developer at Example Labs. Build APIs with Python, FastAPI and PostgreSQL. (Sample job from mock mode.)" },
-      { id: "himalayas-2", source: "himalayas", title: "Backend Engineer", company: "Sample Co", location: "Europe", worldwide: false, type: "Full Time", salary: "USD 40,000–55,000 / year", posted: now - 3 * 86400000, url: "https://himalayas.app/jobs", apply: "https://himalayas.app/jobs", tags: ["Backend"], excerpt: "Node.js and PostgreSQL backend role. (Sample job from mock mode.)", text: "Backend Engineer at Sample Co. Node.js, PostgreSQL, Docker. (Sample job from mock mode.)" },
+      { ...base, id: "remotive-1", source: "remotive", title: "Junior Python Developer", company: "Example Labs", location: "Worldwide", worldwide: true, workplace: "remote", type: "full-time", level: "entry", salary: "", posted: now - 86400000, url: "https://remotive.com/remote-jobs/software-dev/example-1", apply: "https://remotive.com/remote-jobs/software-dev/example-1", tags: ["python", "fastapi"], excerpt: "Build APIs with Python and FastAPI. (Sample job from mock mode.)", text: "Junior Python Developer at Example Labs. Build APIs with Python, FastAPI and PostgreSQL. (Sample job from mock mode.)" },
+      { ...base, id: "himalayas-2", source: "himalayas", title: "Senior Backend Engineer", company: "Sample Co", location: "Europe", worldwide: false, workplace: "remote", type: "full-time", level: "senior", salary: "USD 40,000–55,000 / year", posted: now - 9 * 86400000, url: "https://himalayas.app/jobs", apply: "https://himalayas.app/jobs", excerpt: "Node.js and PostgreSQL backend role. (Sample job from mock mode.)", text: "Senior Backend Engineer at Sample Co. Node.js, PostgreSQL, Docker. (Sample job from mock mode.)" },
+      { ...base, id: "jobicy-3", source: "jobicy", title: "Python Developer (Contract)", company: "Gamma", location: "Anywhere", worldwide: true, workplace: "remote", type: "contract", level: "", salary: "", posted: now - 2 * 86400000, url: "https://jobicy.com/jobs/3", apply: "https://jobicy.com/jobs/3", excerpt: "Short contract building Python scripts. (Sample job from mock mode.)", text: "Python Developer contract at Gamma. Python, Flask. (Sample job from mock mode.)" },
     ];
-    return json({ jobs: rankJobs([sample], { skills, query, worldwideOnly }), failed: [], sources });
+    return json({ jobs: rankJobs([sample], { skills, query }), failed: [], counts: { remotive: 1, himalayas: 1, jobicy: 1 }, sources });
   }
 
   try {
-    const { lists, failed } = await searchJobs(query, { cache: globalThis.caches ? caches.default : null });
+    const { lists, failed, counts } = await searchJobs(query, { cache: globalThis.caches ? caches.default : null, env, location });
+    if (failed.length) console.error("Job sources failed", failed);
     if (!lists.length) {
-      console.error("All job sources failed", { failed });
-      return json({ code: "jobs_failed", error: "The job sites didn't answer. Please try again in a minute.", sources }, 502);
+      return json({ code: "jobs_failed", error: "The job sites didn't answer. Please try again in a minute.", detail: failed.map((f) => `${f.source}: ${f.error}`).join(" | "), sources }, 502);
     }
-    const jobs = rankJobs(lists, { skills, query, worldwideOnly }).slice(0, 40);
-    return json({ jobs, failed, sources });
+    const jobs = rankJobs(lists, { skills, query }).slice(0, 150);
+    return json({ jobs, failed: failed.map((f) => f.source), counts, sources });
   } catch (err) {
-    console.error("Job search error", String(err && err.message ? err.message : err));
-    return json({ code: "jobs_failed", error: "The job sites didn't answer. Please try again in a minute.", sources }, 502);
+    const msg = String(err && err.message ? err.message : err);
+    console.error("Job search error", msg);
+    return json({ code: "jobs_failed", error: "The job sites didn't answer. Please try again in a minute.", detail: msg.slice(0, 300), sources }, 502);
   }
 }
 
