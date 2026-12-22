@@ -92,7 +92,7 @@ const T = {
     findJobs: "Find jobs", finderSub: "Jobs from many open job sites in one search, sorted by how well they match you.",
     findLabel: "Job title or keywords", findPh: "Job title or keywords, e.g. Python developer", search: "Search",
     suggest: "Suggest from my CV", suggesting: "Reading your CV…", worldwideOnly: "Worldwide only",
-    searching: "Searching job boards…", jobsFrom: "Jobs from", found: "jobs found, best matches first",
+    searching: "Searching job boards…", jobsFrom: "Jobs from", found: "jobs found, best matches first", fromSites: "from", sitesWord: "sites", alsoOn: "Search the same on:", loadingText: "Loading the full job text…", textFailed: "Couldn't load the full text here. Open the job page to read it.", companySites: "company career pages",
     noJobs: "No jobs found. Try a shorter title, like \"Python\" or \"Frontend\".", jobsFailed: "The job sites didn't answer. Please try again in a minute.",
     oneFailed: "One job site didn't answer, so these results may be incomplete.",
     writeApp: "Write application", saveJob: "Save", savedJob: "Saved", viewJob: "View job", via: "via",
@@ -191,7 +191,7 @@ const T = {
     findJobs: "ابحث عن وظائف", finderSub: "وظائف من مواقع وظائف مفتوحة كثيرة في بحث واحد، مرتبة حسب مدى تطابقها معك.",
     findLabel: "المسمى الوظيفي أو كلمات مفتاحية", findPh: "المسمى الوظيفي أو كلمات، مثل Python developer", search: "بحث",
     suggest: "اقترح من سيرتي", suggesting: "نقرأ سيرتك…", worldwideOnly: "من أي دولة فقط",
-    searching: "نبحث في مواقع الوظائف…", jobsFrom: "الوظائف من", found: "وظيفة، الأنسب أولاً",
+    searching: "نبحث في مواقع الوظائف…", jobsFrom: "الوظائف من", found: "وظيفة، الأنسب أولاً", fromSites: "من", sitesWord: "مواقع", alsoOn: "ابحث عن نفس الوظيفة في:", loadingText: "نحمّل نص الوظيفة كاملاً…", textFailed: "تعذّر تحميل النص كاملاً هنا. افتح صفحة الوظيفة لقراءته.", companySites: "صفحات توظيف الشركات",
     noJobs: "لم نجد وظائف. جرّب مسمى أقصر مثل Python أو Frontend.", jobsFailed: "لم تستجب مواقع الوظائف. حاول بعد دقيقة.",
     oneFailed: "أحد مواقع الوظائف لم يستجب، لذلك قد تكون النتائج ناقصة.",
     writeApp: "اكتب طلب التقديم", saveJob: "حفظ", savedJob: "محفوظة", viewJob: "عرض الوظيفة", via: "عبر",
@@ -1055,7 +1055,8 @@ let newIds = new Set();
 const FILTERS = ["fDate", "fWork", "fType", "fLevel", "fWhere", "fSalary", "fSort"];
 
 async function renderAttribution() {
-  const sites = (await getSites()).filter((x) => x.id);
+  const seen = new Set();
+  const sites = (await getSites()).filter((x) => x.id && x.name && !seen.has(x.name) && seen.add(x.name));
   if (!sites.length) return;
   const p = $("attrib");
   const lead = document.createElement("span");
@@ -1184,7 +1185,7 @@ function applyFilters(jobs) {
 let siteList = null;
 async function getSites() {
   if (siteList) return siteList;
-  if (DEMO) return (siteList = [["remotive", "Remotive", "https://remotive.com"], ["himalayas", "Himalayas", "https://himalayas.app"], ["jobicy", "Jobicy", "https://jobicy.com"], ["remoteok", "Remote OK", "https://remoteok.com"], ["arbeitnow", "Arbeitnow", "https://www.arbeitnow.com"], ["hn", "Hacker News", "https://news.ycombinator.com"]].map(([id, name, home]) => ({ id, name, home })));
+  if (DEMO) return (siteList = [["remotive", "Remotive", "https://remotive.com"], ["himalayas", "Himalayas", "https://himalayas.app"], ["jobicy", "Jobicy", "https://jobicy.com"], ["remoteok", "Remote OK", "https://remoteok.com"], ["arbeitnow", "Arbeitnow", "https://www.arbeitnow.com"], ["hn", "Hacker News", "https://news.ycombinator.com"], ["greenhouse:0", "Greenhouse", "https://www.greenhouse.com"], ["lever:0", "Lever", "https://www.lever.co"], ["ashby:0", "Ashby", "https://www.ashbyhq.com"], ["workable:0", "Workable", "https://www.workable.com"]].map(([id, name, home]) => ({ id, name, home })));
   try {
     const res = await fetch("/api/sources");
     const data = await res.json();
@@ -1220,7 +1221,10 @@ async function fetchJobs(q, loc, onUpdate = () => {}) {
   let jobs = [];
   const failed = [];
   let done = 0;
-  await Promise.all(sites.map(async (site) => {
+  // At most 8 requests at a time: there are many sites and company-board parts.
+  const queue = [...sites];
+  const worker = async () => { while (queue.length) await one(queue.shift()); };
+  const one = async (site) => {
     try {
       const params = new URLSearchParams({ q, skills: skills.join(","), location: loc });
       if (site.id) params.set("source", site.id);
@@ -1236,7 +1240,8 @@ async function fetchJobs(q, loc, onUpdate = () => {}) {
       done++;
       onUpdate(jobs, done, sites.length, failed);
     }
-  }));
+  };
+  await Promise.all(Array.from({ length: Math.min(8, sites.length) }, worker));
   if (!jobs.length && failed.length === sites.length) {
     const err = new Error(t("jobsFailed"));
     err.detail = failed.join(", ");
@@ -1293,7 +1298,14 @@ async function findJobs(opts = {}) {
 }
 let lastFailed = [];
 
-const sourceName = (id) => ({ remotive: "Remotive", himalayas: "Himalayas", jobicy: "Jobicy", jooble: "Jooble", remoteok: "Remote OK", arbeitnow: "Arbeitnow", hn: "Hacker News", all: "all sites" })[id] || id;
+const SOURCE_NAMES = { remotive: "Remotive", himalayas: "Himalayas", jobicy: "Jobicy", jooble: "Jooble", remoteok: "Remote OK", arbeitnow: "Arbeitnow", hn: "Hacker News", adzuna: "Adzuna", jsearch: "Google for Jobs", greenhouse: "Greenhouse", lever: "Lever", ashby: "Ashby", workable: "Workable", all: "all sites" };
+/** "greenhouse:3" -> "Greenhouse". */
+const sourceName = (id) => SOURCE_NAMES[String(id).split(":")[0]] || String(id).split(":")[0];
+/** What a card says it came from, e.g. "LinkedIn (Google for Jobs)" or "Stripe careers (Greenhouse)". */
+function viaName(job) {
+  if (job.source === "jsearch" && job.publisher) return `${job.publisher} · Google for Jobs`;
+  return sourceName(job.source);
+}
 const workLabel = (w) => t(w === "onsite" ? "onsite" : w === "hybrid" ? "hybrid" : "remote");
 const typeLabel = (x) => ({ "full-time": t("fullTime"), "part-time": t("partTime"), contract: t("contract"), internship: t("internship") })[x] || "";
 const levelLabel = (x) => ({ entry: t("entryShort"), mid: t("mid"), senior: t("senior") })[x] || "";
@@ -1302,13 +1314,46 @@ function jobMetaParts(job) {
   return [job.company, job.worldwide ? t("worldwide") : job.location, workLabel(job.workplace), typeLabel(job.type), levelLabel(job.level), job.salary, job.posted ? ago(job.posted) : ""].filter(Boolean);
 }
 
+/** Links that open the same search on big job sites we can't search from here (no open API). */
+const ELSEWHERE = [
+  ["LinkedIn", (q, l) => `https://www.linkedin.com/jobs/search/?keywords=${encodeURIComponent(q)}${l ? "&location=" + encodeURIComponent(l) : ""}`],
+  ["Indeed", (q, l) => `https://www.indeed.com/jobs?q=${encodeURIComponent(q)}${l ? "&l=" + encodeURIComponent(l) : ""}`],
+  ["Google Jobs", (q, l) => `https://www.google.com/search?q=${encodeURIComponent(`${q} jobs ${l}`.trim())}&ibp=htl;jobs`],
+  ["Glassdoor", (q) => `https://www.glassdoor.com/Job/jobs.htm?sc.keyword=${encodeURIComponent(q)}`],
+  ["Wuzzuf", (q) => `https://wuzzuf.net/search/jobs/?q=${encodeURIComponent(q)}`],
+  ["Bayt", (q) => `https://www.bayt.com/en/international/jobs/${slugify(q)}-jobs/`],
+  ["Naukrigulf", (q) => `https://www.naukrigulf.com/${slugify(q)}-jobs`],
+];
+function slugify(q) { return String(q).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "jobs"; }
+function renderElsewhere() {
+  const { q, loc } = lastQuery;
+  const box = $("elsewhere");
+  if (!q) { box.hidden = true; return; }
+  const links = ELSEWHERE.map(([name, mk]) => {
+    const a = document.createElement("a");
+    a.className = "chip-link";
+    a.href = mk(q, loc); a.target = "_blank"; a.rel = "noopener noreferrer";
+    a.textContent = `${name} ↗`;
+    return a;
+  });
+  const lead = document.createElement("span");
+  lead.textContent = t("alsoOn");
+  box.replaceChildren(lead, ...links);
+  box.hidden = false;
+}
+
 function renderJobs() {
   const jobs = applyFilters(lastJobs);
   const info = $("findInfo");
   info.hidden = false;
   if (!lastJobs.length) info.textContent = t("noJobs");
   else if (!jobs.length) info.textContent = t("noMatchFilters");
-  else info.textContent = `${jobs.length} ${t("found")}` + (jobs.length < lastJobs.length ? ` (${lastJobs.length - jobs.length} ${t("hiddenByFilters")})` : "") + (lastFailed.length ? ` · ${t("someFailed")}: ${lastFailed.map(sourceName).join(", ")}` : "");
+  else {
+    const sites = new Set(lastJobs.map((j) => j.source)).size;
+    const failedNames = [...new Set(lastFailed.map(sourceName))];
+    info.textContent = `${jobs.length} ${t("found")}` + (sites > 1 ? ` · ${t("fromSites")} ${sites} ${t("sitesWord")}` : "") + (jobs.length < lastJobs.length ? ` (${lastJobs.length - jobs.length} ${t("hiddenByFilters")})` : "") + (failedNames.length ? ` · ${t("someFailed")}: ${failedNames.join(", ")}` : "");
+  }
+  renderElsewhere();
   const savedUrls = new Set(apps.map((a) => a.url).filter(Boolean));
   $("jobList").replaceChildren(...jobs.slice(0, shownCount).map((job) => jobCard(job, savedUrls)));
   $("moreJobs").hidden = jobs.length <= shownCount;
@@ -1354,9 +1399,15 @@ function jobCard(job, savedUrls) {
   src.href = safeHref(job.url) || applyLink(job);
   src.target = "_blank";
   src.rel = "noopener noreferrer";
-  src.textContent = sourceName(job.source);
+  src.textContent = viaName(job);
   src.addEventListener("click", (e) => e.stopPropagation());
-  via.append(t("via") + " ", src);
+  if (job.source === "adzuna") {
+    // Adzuna's terms: each advert carries the word Adzuna, at least 116 x 23 px, linking to Adzuna.
+    src.href = "https://www.adzuna.co.uk";
+    src.className = "adzuna-badge";
+    src.textContent = "Jobs by Adzuna";
+    via.append(src);
+  } else via.append(t("via") + " ", src);
   actions.append(...[write, apply, save, via].filter(Boolean));
   li.append(top, ex, actions);
   li.addEventListener("click", () => openJob(job));
@@ -1403,8 +1454,12 @@ function openJob(job) {
   $("jdApply").hidden = !link;
   if (link) { $("jdApply").href = link; $("jdApply").title = `${t("applyAt")} ${hostOf(link)}`; }
   $("jdSource").href = safeHref(job.url) || link;
-  $("jdSource").textContent = sourceName(job.source);
-  $("jdText").textContent = job.text || job.excerpt;
+  $("jdSource").textContent = viaName(job);
+  $("jdText").textContent = job.text || job.excerpt || "";
+  if (needsText(job)) {
+    $("jdText").textContent = t("loadingText");
+    loadFullText(job).then((ok) => { if (openJobRef === job) $("jdText").textContent = ok ? job.text : t("textFailed"); });
+  }
   const old = $("jdSave");
   const fresh = saveButton(job);
   fresh.id = "jdSave";
@@ -1523,9 +1578,36 @@ function saveJobOnly(job) {
   renderRecent();
 }
 
+/** Company-board jobs from Greenhouse and Workable come with only a title; the text loads on demand. */
+const needsText = (job) => Boolean(job.detail && !job.text);
+async function loadFullText(job) {
+  if (!needsText(job)) return true;
+  try {
+    const p = new URLSearchParams({ kind: job.detail.kind, board: job.detail.board, id: job.detail.id });
+    const res = await fetch("/api/job-detail?" + p.toString());
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data || !data.text) return false;
+    job.text = data.text;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Start writing for a job from the search. If it's already saved, the application fills that saved entry. */
-function writeFromJob(job) {
+async function writeFromJob(job) {
   const link = applyLink(job);
+  if (needsText(job)) {
+    toast(t("loadingText"));
+    const ok = await loadFullText(job);
+    if (!ok && link) {
+      // Fall back to reading the job page itself, as when someone pastes a link.
+      const saved = apps.find((a) => a.jobOnly && a.url === link);
+      useJob("", link, saved ? saved.id : null);
+      loadJobLink(link);
+      return;
+    }
+  }
   const saved = link ? apps.find((a) => a.jobOnly && a.url === link) : null;
   useJob(jobText(job), link, saved ? saved.id : null);
 }
@@ -1556,6 +1638,9 @@ function demoJobs() {
     mk({ id: "d7", source: "remoteok", title: "Junior Full Stack Developer", company: "Pixel Forge", posted: now - 2 * 86400000, match: 71, url: "https://remoteok.com", apply: "https://remoteok.com", salary: "USD 40,000–60,000 / year", tags: ["react", "node", "python"], excerpt: "React front end and Python APIs for a small product team.", text: "Junior Full Stack Developer · Pixel Forge\n\nReact front end, Python and Node.js APIs." }),
     mk({ id: "d8", source: "arbeitnow", title: "Python Developer (Berlin)", company: "Gamma GmbH", worldwide: false, workplace: "onsite", location: "Berlin", posted: now - 5 * 86400000, match: 66, url: "https://www.arbeitnow.com", apply: "https://www.arbeitnow.com", tags: ["Python", "Django"], excerpt: "On-site Python role with visa sponsorship.", text: "Python Developer · Gamma GmbH\n\nOn-site in Berlin, Python and Django. Visa sponsorship available." }),
     mk({ id: "d9", source: "hn", title: "Junior Backend Engineer", company: "Acme Robotics", posted: now - 8 * 86400000, match: 64, url: "https://news.ycombinator.com", apply: "https://news.ycombinator.com", salary: "$60k-$80k", excerpt: "Acme Robotics | Junior Backend Engineer | Remote (Worldwide) | Python and Postgres.", text: "Acme Robotics | Junior Backend Engineer | Remote (Worldwide) | $60k-$80k\n\nWe use Python and Postgres." }),
+    mk({ id: "d10", source: "greenhouse", title: "Backend Engineer, Python", company: "Northwind Pay", worldwide: false, location: "Remote - EMEA", posted: now - 1 * 86400000, match: 76, url: "https://www.greenhouse.com", apply: "https://www.greenhouse.com", tags: [], excerpt: "Payment APIs in Python and PostgreSQL, from anywhere in EMEA.", text: "Backend Engineer, Python · Northwind Pay\n\nBuild payment APIs in Python and PostgreSQL. Remote across Europe, the Middle East and Africa." }),
+    mk({ id: "d11", source: "lever", title: "Junior Data Engineer", company: "Atlas Analytics", posted: now - 4 * 86400000, match: 63, url: "https://www.lever.co", apply: "https://www.lever.co", tags: ["Data"], excerpt: "Python and SQL pipelines for a remote data team.", text: "Junior Data Engineer · Atlas Analytics\n\nPython, SQL and Airflow. Remote." }),
+    mk({ id: "d12", source: "workable", title: "QA Automation Engineer", company: "Cairo Fintech", worldwide: false, workplace: "onsite", location: "Cairo, Egypt", posted: now - 2 * 86400000, match: 58, url: "https://www.workable.com", apply: "https://www.workable.com", tags: ["QA"], excerpt: "Test automation with Python and Selenium in Cairo.", text: "QA Automation Engineer · Cairo Fintech\n\nSelenium and Python. On-site in Cairo." }),
     mk({ id: "d6", source: "jobicy", title: "Python Intern", company: "Learnly", type: "internship", level: "entry", posted: now - 20 * 86400000, match: 52, url: "https://jobicy.com", apply: "https://jobicy.com", tags: ["Python"], excerpt: "Paid internship for recent graduates.", text: "Python Intern · Learnly\n\nPaid remote internship for recent graduates. Python and Git." }),
   ];
   return { jobs, failed: [] };

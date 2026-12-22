@@ -1,6 +1,7 @@
 // Cloudflare Worker: serves the API. Static files in ./public are served automatically.
 import { MODEL, MODELS, EXTRAS, LIMITS, validateInput, buildMessages, buildExtraMessages, buildProfileMessages, parseProfile, cleanExtra, extractText, parseAnswer } from "./prompt.js";
-import { activeSources, cleanQuery, rankJobs, searchJobs, SOURCES } from "./jobs.js";
+import { activeSources, cached, cleanQuery, finish, fitsLocation, hasKey, matchesQuery, rankJobs, searchJobs, SOURCES } from "./jobs.js";
+import { BOARD_TTL, boardDetail, boardSites, COMPANIES, loadBoard, loadPart, parseBoardId } from "./boards.js";
 import { checkJobUrl, extractJob, looksBlocked, FETCH_LIMITS } from "./extract.js";
 
 const MAX_BODY_BYTES = 40_000;
@@ -36,8 +37,12 @@ export default {
       return handleJobs(url, env);
     }
 
+    if (url.pathname === "/api/job-detail") {
+      if (env.MOCK_AI === "1") return json({ text: "Python Engineer at Board Co. Build APIs with Python, FastAPI and PostgreSQL. (Full text from mock mode.)", company: "Board Co" });
+      return handleJobDetail(url);
+    }
     if (url.pathname === "/api/sources") {
-      return json({ sources: activeSources(env).map((id) => ({ id, name: SOURCES[id].name, home: SOURCES[id].home })) });
+      return json({ sources: siteList(env) });
     }
 
     if (url.pathname === "/api/cv-profile") {
@@ -172,7 +177,7 @@ async function handleExtra(request, env) {
 // Results are cached for 5 minutes so the page can't be used to burn the free AI quota.
 async function handleDiag(env) {
   const cache = globalThis.caches ? caches.default : null;
-  const key = new Request("https://diag.internal/v2");
+  const key = new Request("https://diag.internal/v3");
   if (cache) {
     const hit = await cache.match(key);
     if (hit) return new Response(hit.body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-cached": "1" } });
@@ -192,6 +197,18 @@ async function handleDiag(env) {
   }
   report.job_sites = [];
   for (const id of Object.keys(SOURCES)) {
+    if (SOURCES[id].board) {
+      // One company per system, straight from its API (a full part would make too many calls here).
+      const entry = COMPANIES[id][0];
+      const t0 = Date.now();
+      try {
+        const jobs = await loadBoard(id, entry);
+        report.job_sites.push({ site: `${SOURCES[id].name} (${entry[1]})`, ok: jobs.length > 0, ms: Date.now() - t0, jobs_found: jobs.length, companies_listed: COMPANIES[id].length });
+      } catch (err) {
+        report.job_sites.push({ site: `${SOURCES[id].name} (${entry[1]})`, ok: false, ms: Date.now() - t0, error: String(err && err.message ? err.message : err).slice(0, 200) });
+      }
+      continue;
+    }
     if (!activeSources(env).includes(id)) {
       report.job_sites.push({ site: SOURCES[id].name, ok: null, note: "Not set up (needs a free key added as a secret)" });
       continue;
@@ -208,15 +225,57 @@ async function handleDiag(env) {
   return new Response(body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 }
 
+/** Every "site" the page asks: the search sites, then each part of the company career boards. */
+function siteList(env) {
+  const main = activeSources(env).map((id) => ({ id, name: SOURCES[id].name, home: SOURCES[id].home }));
+  const boards = boardSites().map(({ id, kind }) => ({ id, name: SOURCES[kind].name, home: SOURCES[kind].home, group: "boards" }));
+  return [...main, ...boards];
+}
+
+/** One part of the company boards: every company's list is cached for 12 hours, then filtered for this search. */
+async function handleBoardPart({ kind, part }, { query, skills, location, sources }) {
+  const cache = globalThis.caches ? caches.default : null;
+  try {
+    const data = await cached(cache, `board|${kind}|${part}|v1`, BOARD_TTL, async () => {
+      const { jobs, missing } = await loadPart(kind, part);
+      return { jobs: jobs.map((j) => finish({ level: "", salary: "", excerpt: "", ...j, text: j.text || "" })), missing };
+    });
+    const fit = data.jobs.filter((j) => matchesQuery(query, j.title, (j.tags || []).join(" ")) && fitsLocation(j, location));
+    const jobs = rankJobs([fit], { skills, query }).slice(0, 150);
+    return json({ jobs, failed: [], counts: { [`${kind}:${part}`]: jobs.length }, companies_missing: data.missing, sources });
+  } catch (err) {
+    const msg = String(err && err.message ? err.message : err);
+    console.error("Board part failed", kind, part, msg);
+    return json({ code: "jobs_failed", error: "The job sites didn't answer. Please try again in a minute.", detail: `${kind}: ${msg}`.slice(0, 300), sources }, 502);
+  }
+}
+
+/** Full text for a company-board job whose list had only the title. */
+async function handleJobDetail(url) {
+  const kind = url.searchParams.get("kind") || "";
+  const board = url.searchParams.get("board") || "";
+  const id = url.searchParams.get("id") || "";
+  if (!["greenhouse", "workable"].includes(kind) || !(COMPANIES[kind] || []).some(([b]) => b === board)) return json({ code: "bad_request", error: "Unknown job." }, 400);
+  const cache = globalThis.caches ? caches.default : null;
+  try {
+    const out = await cached(cache, `detail|${kind}|${board}|${id}`, BOARD_TTL, () => boardDetail(kind, board, id));
+    return json({ text: String(out.text || "").slice(0, 8000), company: out.company || "" });
+  } catch (err) {
+    return json({ code: "detail_failed", error: "Couldn't load the full job text. Open the job page instead.", detail: String(err && err.message ? err.message : err).slice(0, 200) }, 502);
+  }
+}
+
 async function handleJobs(url, env) {
   const query = cleanQuery(url.searchParams.get("q"));
   if (query.length < 2) return json({ code: "bad_request", error: "Type a job title or a few keywords." }, 400);
   const skills = String(url.searchParams.get("skills") || "").split(",").map((x) => x.trim()).filter(Boolean).slice(0, 15);
   const location = cleanQuery(url.searchParams.get("location"));
-  const sources = activeSources(env).map((id) => ({ id, name: SOURCES[id].name, home: SOURCES[id].home }));
+  const sources = siteList(env);
   // The page asks each site in its own request, so one slow site never holds up the others.
   const one = url.searchParams.get("source");
-  if (one && !activeSources(env).includes(one)) return json({ code: "bad_request", error: "Unknown job site." }, 400);
+  const board = one ? parseBoardId(one) : null;
+  if (one && !board && !activeSources(env).includes(one)) return json({ code: "bad_request", error: "Unknown job site." }, 400);
+  if (board && env.MOCK_AI !== "1") return handleBoardPart(board, { query, skills, location, sources });
 
   if (env.MOCK_AI === "1") {
     const now = Date.now();
@@ -226,7 +285,8 @@ async function handleJobs(url, env) {
       { ...base, id: "himalayas-2", source: "himalayas", title: "Senior Backend Engineer", company: "Sample Co", location: "Europe", worldwide: false, workplace: "remote", type: "full-time", level: "senior", salary: "USD 40,000–55,000 / year", posted: now - 9 * 86400000, url: "https://himalayas.app/jobs", apply: "https://himalayas.app/jobs", excerpt: "Node.js and PostgreSQL backend role. (Sample job from mock mode.)", text: "Senior Backend Engineer at Sample Co. Node.js, PostgreSQL, Docker. (Sample job from mock mode.)" },
       { ...base, id: "jobicy-3", source: "jobicy", title: "Python Developer (Contract)", company: "Gamma", location: "Anywhere", worldwide: true, workplace: "remote", type: "contract", level: "", salary: "", posted: now - 2 * 86400000, url: "https://jobicy.com/jobs/3", apply: "https://jobicy.com/jobs/3", excerpt: "Short contract building Python scripts. (Sample job from mock mode.)", text: "Python Developer contract at Gamma. Python, Flask. (Sample job from mock mode.)" },
     ];
-    const pick = one ? sample.filter((j) => j.source === one) : sample;
+    if (board) sample.push({ ...base, id: `${board.kind}-mock-${board.part}`, source: board.kind, title: "Python Engineer", company: `${board.kind} Co ${board.part}`, location: "Remote (EMEA)", worldwide: false, workplace: "remote", type: "full-time", level: "", salary: "", posted: now - 3 * 86400000, url: "https://boards.greenhouse.io/example/jobs/1", apply: "https://boards.greenhouse.io/example/jobs/1", tags: [], excerpt: "Company board job (mock mode).", text: "", detail: board.kind === "greenhouse" ? { kind: "greenhouse", board: "stripe", id: "1" } : undefined });
+    const pick = one ? sample.filter((j) => j.source === (board ? board.kind : one)) : sample;
     return json({ jobs: rankJobs([pick], { skills, query }), failed: [], counts: { [one || "all"]: pick.length }, sources });
   }
 

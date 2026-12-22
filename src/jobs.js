@@ -25,6 +25,13 @@ export const SOURCES = {
   arbeitnow: { name: "Arbeitnow", home: "https://www.arbeitnow.com", ttl: 3600 },
   hn: { name: "Hacker News", home: "https://news.ycombinator.com", ttl: 3600 },
   jooble: { name: "Jooble", home: "https://jooble.org", ttl: 6 * 3600, needsKey: true },
+  adzuna: { name: "Adzuna", home: "https://www.adzuna.co.uk", ttl: 6 * 3600, needsKey: true },
+  jsearch: { name: "Google for Jobs (JSearch)", home: "https://www.openwebninja.com/api/jsearch", ttl: 24 * 3600, needsKey: true },
+  // Company career pages, searched in parts (see boards.js); not in LOADERS.
+  greenhouse: { name: "Greenhouse", home: "https://www.greenhouse.com", ttl: 12 * 3600, board: true },
+  lever: { name: "Lever", home: "https://www.lever.co", ttl: 12 * 3600, board: true },
+  ashby: { name: "Ashby", home: "https://www.ashbyhq.com", ttl: 12 * 3600, board: true },
+  workable: { name: "Workable", home: "https://www.workable.com", ttl: 12 * 3600, board: true },
 };
 
 const MAX_TEXT = 4000;
@@ -64,7 +71,7 @@ export function levelOf(title, ...hints) {
 export function workplaceOf(source, ...hints) {
   const h = hints.join(" ").toLowerCase();
   if (/hybrid/.test(h)) return "hybrid";
-  if (source !== "jooble") return "remote";
+  if (["remotive", "himalayas", "jobicy", "remoteok"].includes(source)) return "remote";
   if (/remote|work from home|wfh|عن بعد/.test(h)) return "remote";
   return "onsite";
 }
@@ -106,7 +113,7 @@ export function firstLink(html, skipHost = "") {
  * there, so we credit the source), and `apply` is where to apply. `apply` is the
  * employer's own link when the site gives one, otherwise the same job page.
  */
-function finish(job) {
+export function finish(job) {
   const home = SOURCES[job.source]?.home || "";
   job.url = safeLink(job.url) || home;
   job.apply = safeLink(job.apply) || job.url;
@@ -257,6 +264,67 @@ export function fromArbeitnow(job) {
   });
 }
 
+// Adzuna covers these countries (not Egypt or the Gulf).
+const ADZUNA = { at: ["austria"], au: ["australia"], be: ["belgium"], br: ["brazil"], ca: ["canada"], ch: ["switzerland"], de: ["germany", "deutschland", "berlin", "munich"], es: ["spain"], fr: ["france", "paris"], gb: ["uk", "united kingdom", "england", "london", "britain"], in: ["india"], it: ["italy"], mx: ["mexico"], nl: ["netherlands", "amsterdam"], nz: ["new zealand"], pl: ["poland"], sg: ["singapore"], us: ["usa", "united states", "america", "new york", "us"], za: ["south africa"] };
+
+/** Which Adzuna countries to search for a location. Places Adzuna doesn't cover get remote jobs from the UK and US. */
+export function adzunaPlan(location) {
+  const l = " " + norm(location) + " ";
+  if (!norm(location)) return { countries: ["gb", "us"], where: "", extra: "" };
+  for (const [cc, names] of Object.entries(ADZUNA)) {
+    const name = names.find((n) => l.includes(" " + n + " "));
+    if (name) return { countries: [cc], where: names.indexOf(name) === 0 || ["uk", "us", "usa"].includes(name) ? "" : location, extra: "" };
+  }
+  return { countries: ["gb", "us"], where: "", extra: " remote" };
+}
+
+export function fromAdzuna(r, cc = "gb") {
+  const text = htmlToText(r.description || "");
+  const loc = String(r.location?.display_name || "").trim();
+  const title = htmlToText(String(r.title || ""));
+  return finish({
+    id: `adzuna-${r.id}`,
+    source: "adzuna",
+    title,
+    company: String(r.company?.display_name || "").trim(),
+    location: loc || cc.toUpperCase(),
+    worldwide: false,
+    workplace: workplaceOf("adzuna", title, loc, text),
+    type: jobTypeOf(r.contract_time || "", r.contract_type || "", title),
+    level: levelOf(title),
+    salary: salaryText(Math.round(r.salary_min || 0) || "", Math.round(r.salary_max || 0) || "", { gb: "GBP", us: "USD", de: "EUR", fr: "EUR", nl: "EUR", es: "EUR", it: "EUR", at: "EUR", be: "EUR", in: "INR", ca: "CAD", au: "AUD" }[cc] || "", "year"),
+    posted: Date.parse(r.created) || null,
+    url: String(r.redirect_url || ""),
+    apply: String(r.redirect_url || ""),
+    tags: r.category?.label ? [String(r.category.label)] : [],
+    text,
+  });
+}
+
+export function fromJSearch(j) {
+  const text = String(j.job_description || "");
+  const loc = [j.job_city, j.job_state, j.job_country].filter(Boolean).join(", ");
+  const title = String(j.job_title || "").trim();
+  return finish({
+    id: `jsearch-${j.job_id}`,
+    source: "jsearch",
+    publisher: String(j.job_publisher || "").slice(0, 40),
+    title,
+    company: String(j.employer_name || "").trim(),
+    location: loc || (j.job_is_remote ? "Remote" : "—"),
+    worldwide: false,
+    workplace: j.job_is_remote ? "remote" : workplaceOf("jsearch", title, loc),
+    type: jobTypeOf(j.job_employment_type || "", title),
+    level: levelOf(title),
+    salary: salaryText(j.job_min_salary, j.job_max_salary, j.job_salary_currency, String(j.job_salary_period || "").toLowerCase()),
+    posted: j.job_posted_at_timestamp ? Number(j.job_posted_at_timestamp) * 1000 : null,
+    url: String(j.job_apply_link || j.job_google_link || ""),
+    apply: String(j.job_apply_link || ""),
+    tags: [],
+    text,
+  });
+}
+
 /** A "Who is hiring?" comment usually starts "Company | Role | Location | Remote | Salary". */
 export function fromHN(hit) {
   const text = htmlToText(hit.comment_text || "");
@@ -287,10 +355,82 @@ export function fromHN(hit) {
 }
 
 /** True when every word of the search appears in the job's title, tags or the start of its description. */
+/* ---------- Matching a search to a job, with related words ---------- */
+
+// Words that describe the kind of role rather than the field. They count for ranking but a
+// job doesn't need them: a search for "python developer" also finds "Backend Engineer (Python)".
+const GENERIC = new Set(["developer", "engineer", "programmer", "dev", "swe", "software", "specialist", "junior", "jr", "senior", "sr", "mid", "lead", "remote", "job", "jobs", "role", "staff", "associate", "entry", "level", "i", "ii", "iii", "graduate", "trainee", "position", "work", "from", "home", "the", "and", "or", "of", "for", "in", "a"]);
+// Each group: words or phrases that mean the same thing in a job title.
+const RELATED = [
+  ["developer", "engineer", "programmer", "dev", "swe", "development", "engineering"],
+  ["frontend", "front end", "front-end", "ui engineer", "react", "angular", "vue"],
+  ["backend", "back end", "back-end", "server side", "api"],
+  ["fullstack", "full stack", "full-stack"],
+  ["javascript", "js", "node", "nodejs", "node.js", "typescript"],
+  ["typescript", "ts"],
+  ["react", "reactjs", "react.js"],
+  ["node", "nodejs", "node.js"],
+  ["golang", "go"],
+  ["ml", "machine learning", "ai", "deep learning"],
+  ["ai", "artificial intelligence", "llm", "machine learning", "ml", "genai"],
+  ["devops", "sre", "site reliability", "platform", "infrastructure", "cloud"],
+  ["qa", "quality assurance", "test", "tester", "testing", "sdet", "automation"],
+  ["data scientist", "data science"],
+  ["data analyst", "data analytics", "business intelligence", "bi analyst", "analytics"],
+  ["mobile", "android", "ios", "flutter", "react native"],
+  ["android", "kotlin"],
+  ["ios", "swift"],
+  ["designer", "design", "ui", "ux", "product designer"],
+  ["ux", "user experience", "ui ux"],
+  ["support", "customer support", "customer success", "customer service", "help desk", "helpdesk"],
+  ["sales", "account executive", "business development", "sdr", "bdr"],
+  ["marketing", "growth", "seo", "content", "social media"],
+  ["accountant", "accounting", "finance", "bookkeeper"],
+  ["hr", "human resources", "recruiter", "talent", "people"],
+  ["security", "cyber", "cybersecurity", "infosec", "penetration", "soc"],
+  ["cybersecurity", "security", "cyber", "infosec"],
+  ["network", "networking", "network engineer", "noc"],
+  ["intern", "internship", "graduate", "trainee"],
+  ["manager", "management", "lead", "head"],
+  ["writer", "copywriter", "content writer", "technical writer"],
+  ["translator", "translation", "localization", "interpreter"],
+  ["arabic", "arabic speaker"],
+];
+
+function groupOf(word) {
+  const groups = RELATED.filter((g) => g.includes(word));
+  return groups.length ? [...new Set(groups.flat())] : [word];
+}
+
+/** The search split into concepts: { core: [[alternatives]...], generic: [[alternatives]...] }. */
+export function concepts(q) {
+  let text = " " + norm(q) + " ";
+  const core = [];
+  const generic = [];
+  // Two-word phrases first (e.g. "data scientist", "front end").
+  for (const g of RELATED) for (const w of g) if (w.includes(" ") && text.includes(" " + w + " ")) { core.push(groupOf(w)); text = text.replace(" " + w + " ", " "); }
+  for (const w of text.split(" ").filter((x) => x.length > 0)) {
+    if (w.length < 2 && !/[+#]/.test(w)) continue;
+    (GENERIC.has(w) ? generic : core).push(groupOf(w));
+  }
+  return { core, generic };
+}
+
+const has = (hay, alt) => hay.includes(" " + alt + " ") || (alt.length > 5 && hay.includes(alt));
+
+/** True when a job fits the search: every field word (or a related one) shows up. */
 export function matchesQuery(q, ...fields) {
   const hay = " " + norm(fields.join(" ")) + " ";
-  const words = norm(q).split(" ").filter((w) => w.length > 1);
-  return words.length > 0 && words.every((w) => hay.includes(w));
+  const { core, generic } = concepts(q);
+  if (core.length) return core.every((alts) => alts.some((a) => has(hay, a)));
+  return generic.length > 0 && generic.some((alts) => alts.some((a) => has(hay, a)));
+}
+
+/** The search without the role words, e.g. "python developer" -> "python"; "" when nothing would change. */
+export function coreQuery(q) {
+  const words = norm(q).split(" ").filter((w) => w && !GENERIC.has(w));
+  const out = words.join(" ");
+  return out && out !== norm(q) ? out : "";
 }
 
 /* ---------- Ranking ---------- */
@@ -301,13 +441,15 @@ const norm = (s) => String(s).toLowerCase().replace(/[^\p{L}\p{N}+#.]+/gu, " ").
 export function scoreJob(job, skills, query) {
   const title = " " + norm(job.title) + " ";
   const body = " " + norm([job.title, job.tags.join(" "), job.text].join(" ")) + " ";
-  const qWords = norm(query).split(" ").filter((w) => w.length > 1);
+  const { core, generic } = concepts(query);
+  const all = [...core, ...generic.filter((g) => !g.every((w) => ["the", "and", "or", "of", "for", "in", "a", "remote", "job", "jobs"].includes(w)))];
   const sk = [...new Set(skills.map(norm).filter(Boolean))];
   const hit = (w) => body.includes(" " + w + " ") || (w.length > 4 && body.includes(w));
   const skillHits = sk.filter(hit).length;
-  const titleHits = qWords.filter((w) => title.includes(" " + w + " ") || (w.length > 4 && title.includes(w))).length;
+  // A field word in the title counts fully, in the text half.
+  const titleHits = all.reduce((n, alts) => n + (alts.some((a) => has(title, a)) ? 1 : alts.some((a) => has(body, a)) ? 0.5 : 0), 0);
   const skillPart = sk.length ? skillHits / Math.min(sk.length, 8) : 0.5;
-  const titlePart = qWords.length ? titleHits / qWords.length : 0.5;
+  const titlePart = all.length ? titleHits / all.length : 0.5;
   return Math.max(1, Math.min(100, Math.round(100 * (0.55 * Math.min(1, skillPart) + 0.45 * titlePart))));
 }
 
@@ -334,7 +476,7 @@ export function rankJobs(lists, { skills = [], query = "", worldwideOnly = false
  * Runs `load` (which fetches and converts one source's jobs) at most once per `ttl` seconds per key.
  * The converted jobs are cached, so a cache hit costs almost no CPU.
  */
-async function cached(cache, key, ttl, load) {
+export async function cached(cache, key, ttl, load) {
   const req = new Request("https://jobs-cache.internal/" + encodeURIComponent(key));
   if (cache) {
     const hit = await cache.match(req);
@@ -373,55 +515,90 @@ async function getJson(url, init = {}) {
 
 /** One loader per source. Each returns normalised jobs. */
 export const LOADERS = {
-  remotive: (q) => getJson(`https://remotive.com/api/remote-jobs?search=${encodeURIComponent(q)}&limit=50`).then((d) => (d.jobs || []).map(fromRemotive)),
+  // The search as typed, plus the same search without role words ("python developer" -> "python") for more results.
+  remotive: async (q) => {
+    const qs = [q, coreQuery(q)].filter(Boolean);
+    const lists = await Promise.all(qs.map((x, i) => getJson(`https://remotive.com/api/remote-jobs?search=${encodeURIComponent(x)}&limit=100`).catch((e) => (i === 0 ? Promise.reject(e) : { jobs: [] }))));
+    return lists.flatMap((d) => d.jobs || []).map(fromRemotive);
+  },
   himalayas: async (q) => {
-    const pages = await Promise.all([1, 2].map((p) => getJson(`https://himalayas.app/jobs/api/search?q=${encodeURIComponent(q)}&sort=relevant&page=${p}`).catch((e) => (p === 1 ? Promise.reject(e) : { jobs: [] }))));
+    const calls = [[q, 1], [q, 2], [q, 3]];
+    if (coreQuery(q)) calls.push([coreQuery(q), 1]);
+    const pages = await Promise.all(calls.map(([x, p], i) => getJson(`https://himalayas.app/jobs/api/search?q=${encodeURIComponent(x)}&sort=relevant&page=${p}`).catch((e) => (i === 0 ? Promise.reject(e) : { jobs: [] }))));
     return pages.flatMap((d) => d.jobs || []).map(fromHimalayas);
   },
-  jobicy: (q) => {
-    const tag = q.length >= 3 ? `&tag=${encodeURIComponent(q.slice(0, 50))}` : "";
-    return getJson(`https://jobicy.com/api/jobs?count=50${tag}`).then((d) => (d.jobs || []).map(fromJobicy));
+  jobicy: async (q) => {
+    const qs = [q, coreQuery(q)].filter((x) => x && x.length >= 2);
+    const lists = await Promise.all(qs.map((x, i) => getJson(`https://jobicy.com/api/jobs?count=100&tag=${encodeURIComponent(x.slice(0, 50))}`).catch((e) => (i === 0 ? Promise.reject(e) : { jobs: [] }))));
+    return lists.flatMap((d) => d.jobs || []).map(fromJobicy);
   },
   remoteok: async (q, { cache }) => {
     const feed = await cachedFeed(cache, "remoteok", SOURCES.remoteok.ttl, "https://remoteok.com/api");
     return (Array.isArray(feed) ? feed : [])
       .filter((j) => j && j.id && j.position)
       .filter((j) => matchesQuery(q, j.position, j.company, (j.tags || []).join(" "), String(j.description || "").slice(0, 1500)))
-      .slice(0, 40)
+      .slice(0, 100)
       .map(fromRemoteOK);
   },
   arbeitnow: async (q, { cache }) => {
-    const pages = await Promise.all([1, 2].map((p) => cachedFeed(cache, `arbeitnow-${p}`, SOURCES.arbeitnow.ttl, `https://www.arbeitnow.com/api/job-board-api?page=${p}`).catch((e) => (p === 1 ? Promise.reject(e) : { data: [] }))));
+    const pages = await Promise.all([1, 2, 3].map((p) => cachedFeed(cache, `arbeitnow-${p}`, SOURCES.arbeitnow.ttl, `https://www.arbeitnow.com/api/job-board-api?page=${p}`).catch((e) => (p === 1 ? Promise.reject(e) : { data: [] }))));
     return pages
       .flatMap((d) => d.data || [])
       .filter((j) => matchesQuery(q, j.title, j.company_name, (j.tags || []).join(" "), String(j.description || "").slice(0, 1500)))
-      .slice(0, 40)
+      .slice(0, 100)
       .map(fromArbeitnow);
   },
   hn: async (q, { cache }) => {
     const stories = await cachedFeed(cache, "hn-whoishiring", 6 * 3600, "https://hn.algolia.com/api/v1/search_by_date?tags=story,author_whoishiring&hitsPerPage=10");
-    const story = (stories.hits || []).find((h) => /who is hiring/i.test(h.title || ""));
-    if (!story) return [];
-    const res = await getJson(`https://hn.algolia.com/api/v1/search?tags=comment,story_${encodeURIComponent(story.objectID)}&query=${encodeURIComponent(q)}&hitsPerPage=40`);
+    // This month's and last month's threads.
+    const threads = (stories.hits || []).filter((h) => /who is hiring/i.test(h.title || "")).slice(0, 2);
+    if (!threads.length) return [];
+    const words = coreQuery(q) || q;
+    const results = await Promise.all(threads.map((story, i) =>
+      getJson(`https://hn.algolia.com/api/v1/search?tags=comment,story_${encodeURIComponent(story.objectID)}&query=${encodeURIComponent(words)}&hitsPerPage=100`)
+        .then((res) => (res.hits || []).filter((h) => h.comment_text && String(h.parent_id) === String(story.objectID)))
+        .catch((e) => (i === 0 ? Promise.reject(e) : []))));
     // Only top-level comments are job posts; replies are discussion.
-    return (res.hits || []).filter((h) => h.comment_text && String(h.parent_id) === String(story.objectID)).map(fromHN);
+    return results.flat().map(fromHN);
   },
   jooble: (q, { location, env }) =>
     getJson(`https://${env.JOOBLE_HOST || "jooble.org"}/api/${encodeURIComponent(env.JOOBLE_KEY)}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ keywords: q, location: location || "", page: 1, ResultOnPage: 40 }),
+      body: JSON.stringify({ keywords: q, location: location || "", page: 1, ResultOnPage: 100 }),
     }).then((d) => (d.jobs || []).map(fromJooble)),
+  adzuna: async (q, { location, env }) => {
+    const { countries, where, extra } = adzunaPlan(location);
+    const lists = await Promise.all(countries.map((cc, i) => {
+      const params = new URLSearchParams({ app_id: env.ADZUNA_APP_ID, app_key: env.ADZUNA_APP_KEY, what: (q + extra).trim(), results_per_page: "50", "content-type": "application/json" });
+      if (where) params.set("where", where);
+      return getJson(`https://api.adzuna.com/v1/api/jobs/${cc}/search/1?${params}`).then((d) => (d.results || []).map((r) => fromAdzuna(r, cc))).catch((e) => (i === 0 ? Promise.reject(e) : []));
+    }));
+    return lists.flat();
+  },
+  jsearch: (q, { location, env }) => {
+    const params = new URLSearchParams({ query: location ? `${q} in ${location}` : q, page: "1", num_pages: "1", date_posted: "month" });
+    return getJson(`https://jsearch.p.rapidapi.com/search?${params}`, {
+      headers: { "x-rapidapi-key": env.JSEARCH_KEY, "x-rapidapi-host": "jsearch.p.rapidapi.com" },
+    }).then((d) => (d.data || []).map(fromJSearch));
+  },
 };
 
+export function hasKey(id, env = {}) {
+  if (id === "jooble") return Boolean(env.JOOBLE_KEY);
+  if (id === "adzuna") return Boolean(env.ADZUNA_APP_ID && env.ADZUNA_APP_KEY);
+  if (id === "jsearch") return Boolean(env.JSEARCH_KEY);
+  return true;
+}
+/** Search sites in use (company boards are listed separately, in parts). */
 export function activeSources(env = {}) {
-  return Object.keys(SOURCES).filter((id) => !SOURCES[id].needsKey || (id === "jooble" && env.JOOBLE_KEY));
+  return Object.keys(SOURCES).filter((id) => !SOURCES[id].board && (!SOURCES[id].needsKey || hasKey(id, env)));
 }
 
 /** Searches every active source in parallel. One source failing doesn't stop the others. */
 export async function searchJobs(query, { cache = null, env = {}, location = "", only = null } = {}) {
   const ids = (only || activeSources(env)).filter((id) => LOADERS[id]);
-  const loc = (id) => (id === "jooble" ? cleanQuery(location).toLowerCase() : "");
+  const loc = (id) => (["jooble", "adzuna", "jsearch"].includes(id) ? cleanQuery(location).toLowerCase() : "");
   const settled = await Promise.allSettled(
     ids.map((id) => cached(cache, `${id}|${query.toLowerCase()}|${loc(id)}`, SOURCES[id].ttl, () => LOADERS[id](query, { location, env, cache }))),
   );
@@ -437,4 +614,40 @@ export async function searchJobs(query, { cache = null, env = {}, location = "",
     }
   });
   return { lists, failed, counts };
+}
+
+
+/* ---------- Location ---------- */
+
+const PLACE_ALIASES = {
+  egypt: ["egypt", "cairo", "giza", "alexandria", "new cairo", "6th of october", "mansoura", "eg"],
+  "saudi arabia": ["saudi", "saudi arabia", "ksa", "riyadh", "jeddah", "dammam", "khobar"],
+  uae: ["uae", "united arab emirates", "dubai", "abu dhabi", "sharjah"],
+  qatar: ["qatar", "doha"],
+  kuwait: ["kuwait"],
+  bahrain: ["bahrain", "manama"],
+  oman: ["oman", "muscat"],
+  jordan: ["jordan", "amman"],
+  turkey: ["turkey", "turkiye", "türkiye", "istanbul", "ankara", "izmir"],
+  cyprus: ["cyprus", "nicosia", "lefkosa", "limassol"],
+  sudan: ["sudan", "khartoum"],
+};
+const REGIONS = { egypt: ["mena", "middle east", "africa", "emea"], "saudi arabia": ["mena", "middle east", "gcc", "gulf", "emea"], uae: ["mena", "middle east", "gcc", "gulf", "emea"], qatar: ["mena", "middle east", "gcc", "gulf", "emea"], kuwait: ["mena", "middle east", "gcc", "gulf", "emea"], bahrain: ["mena", "middle east", "gcc", "gulf", "emea"], oman: ["mena", "middle east", "gcc", "gulf", "emea"], jordan: ["mena", "middle east", "emea"], turkey: ["emea", "europe"], cyprus: ["emea", "europe"], sudan: ["mena", "africa", "emea"] };
+
+/**
+ * Does a job suit someone in this place? Jobs located there count, and so do remote jobs
+ * open worldwide or to the place's region. With no place given, every job counts.
+ */
+export function fitsLocation(job, location) {
+  const want = norm(location);
+  if (!want) return true;
+  const key = Object.keys(PLACE_ALIASES).find((k) => PLACE_ALIASES[k].some((a) => (" " + want + " ").includes(" " + a + " ")));
+  const names = key ? PLACE_ALIASES[key] : want.split(" ").filter((w) => w.length > 2);
+  const loc = " " + norm(job.location || "") + " ";
+  if (names.some((n) => loc.includes(" " + n + " "))) return true;
+  if (job.workplace !== "remote" && !/remote/i.test(job.location || "")) return false;
+  if (job.worldwide || /anywhere|worldwide|global|international/.test(loc)) return true;
+  if (key && REGIONS[key].some((r) => loc.includes(" " + r + " "))) return true;
+  // "Remote" with no place named.
+  return loc.replace(/\b(remote|first|only|fully|100|—|-)\b/g, " ").trim() === "";
 }

@@ -494,3 +494,10 @@ html[lang="ar"] .filter-bar select { font-family: var(--ar); }
 .apply-link { white-space: nowrap; }
 .r-apply { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin: .5rem 0 .25rem; }
 .r-apply small { color: var(--muted, #667); }
+
+/* Search the same on other sites */
+.elsewhere { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 4px 0 14px; font-size: 0.9rem; color: var(--muted); }
+.elsewhere .chip-link { display: inline-block; padding: 4px 10px; border: 1px solid var(--line, #d7dbe6); border-radius: 999px; text-decoration: none; color: inherit; background: var(--card, transparent); }
+.elsewhere .chip-link:hover { border-color: var(--blue); color: var(--blue); }
+/* Adzuna's required label: the word Adzuna, at least 116 x 23 px, linked */
+.adzuna-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 116px; min-height: 23px; padding: 2px 8px; border-radius: 4px; background: #1d2d44; color: #fff !important; font-weight: 600; font-size: 0.8rem; text-decoration: none; }

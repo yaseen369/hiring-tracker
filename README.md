@@ -13,7 +13,12 @@
 ## Features
 
 **Find**
-- **Find jobs:** search by job title (and optionally a country or city), or let the AI suggest titles from your CV. One search asks six open job sites at once: [Remotive](https://remotive.com), [Himalayas](https://himalayas.app), [Jobicy](https://jobicy.com), [Remote OK](https://remoteok.com), [Arbeitnow](https://www.arbeitnow.com) (many on-site jobs in Europe) and the monthly [Hacker News "Who is hiring?"](https://news.ycombinator.com/submitted?id=whoishiring) thread, plus [Jooble](https://jooble.org) if you add a free key (see below). Each site is asked in its own request, results appear as they arrive, duplicates are removed, and a slow or failing site never stops the others. Every job has an **Apply** button (on the card, in the job details, on your finished application and in the tracker). It opens the employer's own link when the site gives one, otherwise the job's page on that site.
+- **Find jobs:** search by job title (and optionally a country or city), or let the AI suggest titles from your CV. One search asks:
+  - six open job sites: [Remotive](https://remotive.com), [Himalayas](https://himalayas.app), [Jobicy](https://jobicy.com), [Remote OK](https://remoteok.com), [Arbeitnow](https://www.arbeitnow.com) and the last two [Hacker News "Who is hiring?"](https://news.ycombinator.com/submitted?id=whoishiring) threads;
+  - the career pages of about 190 companies through the open job-board APIs of [Greenhouse](https://developers.greenhouse.io/job-board.html), [Lever](https://github.com/lever/postings-api), [Ashby](https://developers.ashbyhq.com/docs/public-job-posting-api) and Workable (the list is in `src/boards.js`; add or remove companies freely);
+  - [Jooble](https://jooble.org), [Adzuna](https://www.adzuna.co.uk) and Google for Jobs (through [JSearch](https://www.openwebninja.com/api/jsearch), which includes LinkedIn, Indeed and Glassdoor listings) when you add their free keys (see below).
+
+  A search finds related titles too ("python developer" also finds "Backend Engineer (Python)"). Each site is asked in its own request (8 at a time), results appear as they arrive, duplicates are removed, and a slow or failing site never stops the others. With a place typed in, company jobs show when they're in that place or remote and open to its region. Buttons under the results open the same search on LinkedIn, Indeed, Google Jobs, Glassdoor, Wuzzuf, Bayt and Naukrigulf (links only; those sites have no open API). Every job has an **Apply** button (on the card, in the job details, on your finished application and in the tracker). It opens the employer's own link when the site gives one, otherwise the job's page on that site.
 - **Left out on purpose:** We Work Remotely (its API terms don't allow job search services), LinkedIn and Indeed (no open API and scraping isn't allowed), Careerjet (it needs each visitor's IP address).
 - **Filters:** date posted, workplace (remote, hybrid, on-site), job type, experience level, worldwide only, shows salary, and sort by best match or newest. Filters run in the browser, so they're instant.
 - **Job details:** the full description, how well it matches your CV skills, an Apply link to the original post, and similar jobs.
@@ -80,7 +85,8 @@ hiring-tracker/
 ├── src/
 │   ├── index.js       # Worker: /api/generate, /api/fetch-job, /api/health
 │   ├── prompt.js      # prompt, input checks, answer parsing
-│   ├── jobs.js        # job search (7 sources), filters data, ranking, caching
+│   ├── jobs.js        # job search sites, related-word matching, location, ranking, caching
+│   ├── boards.js      # company career pages (Greenhouse, Lever, Ashby, Workable)
 │   └── extract.js     # safe job-link reading
 ├── test/
 │   └── prompt.test.js
@@ -115,14 +121,26 @@ Then open <http://localhost:8787>.
 
 3. Wrangler prints your live address, for example `https://hiring-tracker.<your-subdomain>.workers.dev`.
 
-## Optional: on-site jobs with Jooble
+## Optional: more jobs with free keys
 
-Most of the sources list remote jobs. To also get on-site jobs in countries like Egypt or Saudi Arabia, you can add a free Jooble key:
+Most open sources list remote jobs. These three add on-site jobs and the big job sites. Each is optional, and the keys are never stored in the code (they are Cloudflare secrets). After adding one, open `/api/diag` to check it.
 
-1. Sign up for the REST API at [jooble.org/api/about](https://jooble.org/api/about) (pick your country's site) and read their terms. The key comes by email. The free plan allows 100 searches a day, and the app caches each search for 6 hours.
-2. In the project folder, run `npx wrangler secret put JOOBLE_KEY` and paste the key.
-3. If your key is for a country site (for example `eg.jooble.org`), also run `npx wrangler secret put JOOBLE_HOST` and type that host name.
-4. Open `/api/diag` to check that Jooble works. The key is never stored in the code.
+**Jooble** (many countries, including Egypt and the Gulf)
+1. Get a free key at https://jooble.org/api/about
+2. In the project folder: `npx wrangler secret put JOOBLE_KEY` and paste the key.
+3. Optional, for a country site: `npx wrangler secret put JOOBLE_HOST` with for example `eg.jooble.org`.
+
+**Adzuna** (UK, US, Europe, India and more; not Egypt or the Gulf, so there it adds remote jobs)
+1. Register at https://developer.adzuna.com/signup and copy the Application ID and Application Key.
+2. `npx wrangler secret put ADZUNA_APP_ID` then `npx wrangler secret put ADZUNA_APP_KEY`.
+3. Adzuna's terms: every Adzuna job shows a "Jobs by Adzuna" label linked to Adzuna (the app does this).
+
+**Google for Jobs through JSearch** (LinkedIn, Indeed, Glassdoor, Bayt and more, as Google lists them)
+1. Go to https://rapidapi.com, search for "JSearch" (by OpenWeb Ninja), subscribe to the free Basic plan and copy your RapidAPI key (shown as X-RapidAPI-Key).
+2. `npx wrangler secret put JSEARCH_KEY`
+3. The free plan has a small monthly allowance, so each search is kept for 24 hours and asks for one page.
+
+Left out on purpose: We Work Remotely (its terms don't allow job search services), scraping LinkedIn or Indeed (not allowed; use the buttons or JSearch instead), Careerjet (needs each visitor's IP address), SmartRecruiters (its posting API now needs a key from each company).
 
 ## Troubleshooting
 
@@ -149,7 +167,7 @@ Returns `{ "result": { job_title, company, match_score, summary, matched_skills[
 
 `POST /api/extra` with the same fields plus `"kind": "followup" | "thankyou" | "linkedin" | "questions" | "cv"` returns `{ kind, text }`.
 
-`GET /api/sources` lists the job sites in use. `GET /api/jobs?q=python+developer&location=Egypt&skills=Python,FastAPI&source=remotive` (leave out `source` to search all at once) returns ranked `{ jobs[], failed[], counts, sources[] }`. Each job has `title, company, location, worldwide, workplace, type, level, salary, posted, url, apply, match, text`.
+`GET /api/sources` lists the job sites in use, including each part of the company boards (`greenhouse:0`, `lever:1`, …). `GET /api/job-detail?kind=greenhouse&board=stripe&id=123` loads the full text of a company-board job. `GET /api/jobs?q=python+developer&location=Egypt&skills=Python,FastAPI&source=remotive` (leave out `source` to search all at once) returns ranked `{ jobs[], failed[], counts, sources[] }`. Each job has `title, company, location, worldwide, workplace, type, level, salary, posted, url, apply, match, text`.
 
 `POST /api/cv-profile` with `{ "cv": "…" }` returns `{ titles[], skills[] }`.
 

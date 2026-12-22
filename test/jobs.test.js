@@ -122,6 +122,10 @@ function fakeFetch(failHost) {
     if (url.includes("search_by_date")) return new Response(JSON.stringify(hnStories));
     if (url.includes("hn.algolia.com")) { assert.match(url, /story_4242/); return new Response(JSON.stringify(hnComments)); }
     if (url.includes("jooble.org")) { assert.equal(init.method, "POST"); assert.match(init.body, /"location":"Egypt"/); return new Response(JSON.stringify({ totalCount: 1, jobs: [joobleJob] })); }
+    if (url.includes("boards-api.greenhouse.io")) return new Response(JSON.stringify({ jobs: [{ id: 1, title: "Backend Engineer", absolute_url: "https://boards.greenhouse.io/x/jobs/1", location: { name: "Remote" }, updated_at: "2026-12-20T10:00:00-05:00" }] }));
+    if (url.includes("api.lever.co")) return new Response(JSON.stringify([{ id: "l1", text: "Data Engineer", hostedUrl: "https://jobs.lever.co/x/l1", applyUrl: "https://jobs.lever.co/x/l1/apply", categories: { location: "Remote" }, createdAt: 1797700000000 }]));
+    if (url.includes("api.ashbyhq.com")) return new Response(JSON.stringify({ jobs: [{ id: "a1", title: "Frontend Engineer", jobUrl: "https://jobs.ashbyhq.com/x/a1", applyUrl: "https://jobs.ashbyhq.com/x/a1/application", isRemote: true, workplaceType: "Remote", isListed: true, publishedAt: "2026-12-19T00:00:00Z" }] }));
+    if (url.includes("apply.workable.com")) return new Response(JSON.stringify({ name: "X", jobs: [{ title: "QA Engineer", shortcode: "ABC123", url: "https://apply.workable.com/x/j/ABC123/", telecommuting: true, published_on: "2026-12-18" }] }));
     throw new Error("unexpected " + url);
   };
   fn.calls = calls;
@@ -158,7 +162,7 @@ test("diag checks every AI model and every job site", async () => {
     const res = await worker.fetch(new Request("https://app.test/api/diag"), env);
     const d = await res.json();
     assert.equal(d.models.length, 3);
-    assert.deepEqual(d.job_sites.map((j) => [j.site, j.ok]), [["Remotive", true], ["Himalayas", true], ["Jobicy", true], ["Remote OK", true], ["Arbeitnow", true], ["Hacker News", true], ["Jooble", null]]);
+    assert.deepEqual(d.job_sites.map((j) => [j.site, j.ok]), [["Remotive", true], ["Himalayas", true], ["Jobicy", true], ["Remote OK", true], ["Arbeitnow", true], ["Hacker News", true], ["Jooble", null], ["Adzuna", null], ["Google for Jobs (JSearch)", null], ["Greenhouse (Airbnb)", true], ["Lever (Palantir)", true], ["Ashby (Notion)", true], ["Workable (Hugging Face)", true]]);
     assert.equal(d.summary, "Everything works");
   } finally {
     globalThis.fetch = realFetch;
