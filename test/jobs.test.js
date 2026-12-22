@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fromRemotive, fromHimalayas, fromJobicy, fromJooble, fromRemoteOK, fromArbeitnow, fromHN, matchesQuery, rankJobs, scoreJob, cleanQuery, searchJobs, levelOf, jobTypeOf, activeSources } from "../src/jobs.js";
+import { fromRemotive, fromHimalayas, fromJobicy, fromJooble, fromRemoteOK, fromArbeitnow, fromHN, matchesQuery, rankJobs, scoreJob, cleanQuery, searchJobs, levelOf, jobTypeOf, activeSources, safeLink, firstLink } from "../src/jobs.js";
 import worker from "../src/index.js";
 
 const remotiveJob = {
@@ -171,4 +171,88 @@ test("/api/jobs validates the query and /api/cv-profile reads titles", async () 
   const env = { AI: { run: async () => ({ choices: [{ message: { content: "@@TITLES\n- Backend Developer\n@@SKILLS\n- Python\n@@END" } }] }) } };
   r = await worker.fetch(new Request("https://app.test/api/cv-profile", { method: "POST", body: JSON.stringify({ cv: "x".repeat(60) }) }), env);
   assert.deepEqual(await r.json(), { titles: ["Backend Developer"], skills: ["Python"] });
+});
+
+
+// ---- Apply links: every job from every site must come with a link to apply ----
+
+test("every source gives each job an https apply link and a source page", () => {
+  const all = [
+    ["remotive", fromRemotive(remotiveJob), remotiveJob.url, remotiveJob.url],
+    ["himalayas", fromHimalayas(himalayasJob), himalayasJob.guid, "https://beta.example/apply"],
+    ["jobicy", fromJobicy(jobicyJob), jobicyJob.url, jobicyJob.url],
+    ["jooble", fromJooble(joobleJob), joobleJob.link, joobleJob.link],
+    ["remoteok", fromRemoteOK(remoteokFeed[1]), remoteokFeed[1].url, remoteokFeed[1].url],
+    ["arbeitnow", fromArbeitnow(arbeitnowFeed.data[0]), arbeitnowFeed.data[0].url, arbeitnowFeed.data[0].url],
+    ["hn", fromHN(hnComments.hits[0]), "https://news.ycombinator.com/item?id=4300", "https://news.ycombinator.com/item?id=4300"],
+  ];
+  for (const [name, job, page, apply] of all) {
+    assert.equal(job.url, page, `${name} page`);
+    assert.equal(job.apply, apply, `${name} apply`);
+    assert.match(job.apply, /^https:\/\//, `${name} apply is https`);
+  }
+});
+
+test("a job with a missing or unsafe link falls back to its job page or the site", () => {
+  const noApply = fromHimalayas({ ...himalayasJob, applicationLink: "" });
+  assert.equal(noApply.apply, himalayasJob.guid);
+  const bad = fromHimalayas({ ...himalayasJob, applicationLink: "javascript:alert(1)" });
+  assert.equal(bad.apply, himalayasJob.guid);
+  const noUrl = fromRemotive({ ...remotiveJob, url: "" });
+  assert.equal(noUrl.url, "https://remotive.com");
+  assert.equal(noUrl.apply, "https://remotive.com");
+  const slugOnly = fromRemoteOK({ ...remoteokFeed[1], url: undefined });
+  assert.equal(slugOnly.apply, "https://remoteok.com/remote-jobs/remote-junior-python-developer-acme-501");
+  const arb = fromArbeitnow({ ...arbeitnowFeed.data[0], url: "data:text/html,hi" });
+  assert.equal(arb.apply, "https://www.arbeitnow.com");
+});
+
+test("Hacker News posts use the employer's own link from the comment", () => {
+  // Shape of Algolia's comment_text: links are <a href> with escaped slashes.
+  const hit = { objectID: "4400", parent_id: 4242, created_at_i: 1797750000, comment_text: 'Brightpath | Backend Engineer | Remote<p>Apply here: <a href="https:&#x2F;&#x2F;brightpath.example&#x2F;careers&#x2F;backend" rel="nofollow">https:&#x2F;&#x2F;brightpath.example&#x2F;careers&#x2F;backend</a>' };
+  const job = fromHN(hit);
+  assert.equal(job.apply, "https://brightpath.example/careers/backend");
+  assert.equal(job.url, "https://news.ycombinator.com/item?id=4400");
+  // A plain link in the text works too; HN's own links are skipped.
+  const plain = fromHN({ ...hit, comment_text: 'Gamma | Data Engineer | Berlin<p>See <a href="https:&#x2F;&#x2F;news.ycombinator.com&#x2F;item?id=1">earlier</a> and https://gamma.example/jobs.' });
+  assert.equal(plain.apply, "https://gamma.example/jobs");
+  // Only an email address: apply goes to the post itself.
+  assert.equal(fromHN(hnComments.hits[0]).apply, "https://news.ycombinator.com/item?id=4300");
+});
+
+test("safeLink keeps only http(s) links", () => {
+  assert.equal(safeLink("https://a.example/x?y=1"), "https://a.example/x?y=1");
+  assert.equal(safeLink("javascript:alert(1)"), "");
+  assert.equal(safeLink("/jobs/1"), "");
+  assert.equal(safeLink("https://user:pw@a.example"), "");
+  assert.equal(firstLink("no links here"), "");
+});
+
+test("the jobs API returns apply links for every job", async () => {
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (u) => {
+    const url = String(u);
+    const body = url.includes("remotive") ? { jobs: [remotiveJob] }
+      : url.includes("himalayas") ? { jobs: [himalayasJob] }
+      : url.includes("jobicy") ? { jobs: [jobicyJob] }
+      : url.includes("remoteok") ? remoteokFeed
+      : url.includes("arbeitnow") ? arbeitnowFeed
+      : url.includes("search_by_date") ? hnStories
+      : url.includes("algolia") ? hnComments
+      : {};
+    return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  try {
+    for (const source of ["remotive", "himalayas", "jobicy", "remoteok", "arbeitnow", "hn"]) {
+      const res = await worker.fetch(new Request(`https://x.test/api/jobs?q=developer&source=${source}`), {});
+      const data = await res.json();
+      assert.equal(res.status, 200, source);
+      for (const j of data.jobs) {
+        assert.match(j.apply, /^https:\/\//, `${source} apply`);
+        assert.match(j.url, /^https:\/\//, `${source} url`);
+      }
+    }
+  } finally {
+    globalThis.fetch = realFetch;
+  }
 });

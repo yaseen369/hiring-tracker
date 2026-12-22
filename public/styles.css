@@ -489,3 +489,8 @@ html[lang="ar"] .filter-bar select { font-family: var(--ar); }
 .similar button { width: 100%; text-align: start; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; cursor: pointer; color: var(--ink); font: inherit; display: flex; justify-content: space-between; gap: 10px; }
 .similar button:hover { border-color: var(--blue); }
 .similar small { color: var(--muted); }
+
+/* Apply links */
+.apply-link { white-space: nowrap; }
+.r-apply { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin: .5rem 0 .25rem; }
+.r-apply small { color: var(--muted, #667); }

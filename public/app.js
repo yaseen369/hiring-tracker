@@ -107,7 +107,7 @@ const T = {
     fWhere: "Open to", anyone: "Any location", fSalary: "Salary", withSalary: "Shows salary",
     fSort: "Sort by", bestMatch: "Best match", newest: "Newest", clear: "Clear",
     showMore: "Show more jobs", noMatchFilters: "No jobs match these filters. Try clearing some.", hiddenByFilters: "hidden by filters",
-    matchYou: "match with your skills", jdMissing: "Not in your CV", applyOn: "Apply on site", aboutJob: "About the job", similar: "Similar jobs",
+    matchYou: "match with your skills", jdMissing: "Not in your CV", applyOn: "Apply on site", applyBtn: "Apply", applyJob: "Apply for this job", applyAt: "Opens", aboutJob: "About the job", similar: "Similar jobs",
   },
   ar: {
     appName: "مساعد الوظائف",
@@ -206,7 +206,7 @@ const T = {
     fWhere: "متاحة لـ", anyone: "أي مكان", fSalary: "الراتب", withSalary: "يظهر الراتب",
     fSort: "الترتيب", bestMatch: "الأنسب", newest: "الأحدث", clear: "مسح",
     showMore: "عرض المزيد", noMatchFilters: "لا توجد وظائف تطابق هذه الفلاتر. جرّب إزالة بعضها.", hiddenByFilters: "مخفية بالفلاتر",
-    matchYou: "تطابق مع مهاراتك", jdMissing: "غير موجودة في سيرتك", applyOn: "قدّم في الموقع", aboutJob: "عن الوظيفة", similar: "وظائف مشابهة",
+    matchYou: "تطابق مع مهاراتك", jdMissing: "غير موجودة في سيرتك", applyOn: "قدّم في الموقع", applyBtn: "قدّم", applyJob: "قدّم على هذه الوظيفة", applyAt: "يفتح", aboutJob: "عن الوظيفة", similar: "وظائف مشابهة",
   },
 };
 
@@ -300,7 +300,15 @@ function applyLang() {
 $("langBtn").addEventListener("click", () => {
   state.ui = state.ui === "ar" ? "en" : "ar";
   applyLang();
+  relabelLists();
 });
+/** Lists built in code (jobs, tracker, the open job, the result's Apply) need redrawing in the new language. */
+function relabelLists() {
+  if (lastJobs.length) renderJobs();
+  if (!$("tracker").hidden) renderTracker();
+  if (state.result && !$("result").hidden) renderResultApply();
+  if (openJobRef && $("jobDialog").hasAttribute("open")) openJob(openJobRef);
+}
 
 /* ------------------------------------------------------------------ */
 /* Navigation                                                          */
@@ -505,6 +513,28 @@ $("pasteJobBtn").addEventListener("click", async () => {
 
 /* Job link */
 const URL_ONLY = /^\s*https?:\/\/\S+\s*$/i;
+/** Only absolute http(s) links become buttons; anything else (old data, odd feeds) is dropped. */
+function safeHref(u) {
+  const v = String(u || "").trim();
+  if (!/^https?:\/\//i.test(v)) return "";
+  try { const x = new URL(v); return x.protocol === "https:" || x.protocol === "http:" ? x.href : ""; } catch { return ""; }
+}
+function hostOf(u) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } }
+/** The link to apply for a job from the search: the employer's link, else the job's page on its site. */
+function applyLink(job) { return safeHref(job.apply) || safeHref(job.url); }
+/** An "Apply ↗" link button that opens in a new tab, or null when there's no usable link. */
+function applyButton(href, cls = "btn ghost sm", label = t("applyBtn")) {
+  const ok = safeHref(href);
+  if (!ok) return null;
+  const a = document.createElement("a");
+  a.className = cls + " apply-link";
+  a.href = ok; a.target = "_blank"; a.rel = "noopener noreferrer";
+  a.textContent = `${label} ↗`;
+  a.title = `${t("applyAt")} ${hostOf(ok)}`;
+  a.addEventListener("click", (e) => e.stopPropagation());
+  return a;
+}
+
 function linkNote(msg, ok = false) {
   const el = $("linkMsg");
   el.textContent = msg;
@@ -612,7 +642,7 @@ async function generate() {
     state.resultLang = state.outLang;
     const pending = state.fromAppId && findApp(state.fromAppId);
     if (pending && pending.jobOnly) {
-      updateApp(pending.id, { result: state.result, lang: state.resultLang, job: state.job.slice(0, 8000), jobOnly: false });
+      updateApp(pending.id, { result: state.result, lang: state.resultLang, job: state.job.slice(0, 8000), jobOnly: false, url: safeHref(pending.url) || safeHref($("jobUrl").value) });
       state.currentId = pending.id;
       renderRecent();
     } else {
@@ -671,6 +701,7 @@ function renderResult() {
   const level = score >= 75 ? t("matchHigh") : score >= 50 ? t("matchMid") : t("matchLow");
   $("rTitle").textContent = [r.job_title, r.company].filter(Boolean).join(" · ") || level;
   $("rSummary").textContent = (DEMO ? t("demoNote") + " " : "") + (r.summary || level);
+  renderResultApply();
 
   $("letter").value = r.cover_letter || "";
   $("emailSubject").value = r.email_subject || "";
@@ -698,6 +729,22 @@ function renderResult() {
   $("switchLangBtn").textContent = switchLabel();
   showTab("letter");
   $("result").hidden = false;
+}
+
+/** The "Apply for this job" button under the result, from the saved application's link. */
+function renderResultApply() {
+  const app = state.currentId ? findApp(state.currentId) : null;
+  const href = safeHref((app && app.url) || $("jobUrl").value);
+  const box = $("rApply");
+  box.replaceChildren();
+  const btn = applyButton(href, "btn primary sm", t("applyJob"));
+  if (btn) {
+    btn.id = "rApplyLink";
+    const host = document.createElement("small");
+    host.textContent = hostOf(href);
+    box.append(btn, host);
+  }
+  box.hidden = !btn;
 }
 
 function showTab(name) {
@@ -955,13 +1002,8 @@ function renderTracker() {
       toast(t("deleted"));
     });
     row.append(sel, grow, openB, delB);
-    if (a.url) {
-      const link = document.createElement("a");
-      link.href = a.url; link.target = "_blank"; link.rel = "noopener noreferrer";
-      link.className = "btn link"; link.textContent = "↗";
-      link.setAttribute("aria-label", "Job link");
-      row.insertBefore(link, grow);
-    }
+    const link = applyButton(a.url);
+    if (link) row.insertBefore(link, grow);
 
     const det = document.createElement("details");
     const sum = document.createElement("summary");
@@ -1303,18 +1345,19 @@ function jobCard(job, savedUrls) {
   write.type = "button";
   write.className = "btn primary sm";
   write.textContent = t("writeApp");
-  write.addEventListener("click", (e) => { e.stopPropagation(); useJob(jobText(job), job.apply || job.url, null); });
+  write.addEventListener("click", (e) => { e.stopPropagation(); writeFromJob(job); });
   const save = saveButton(job, savedUrls);
+  const apply = applyButton(applyLink(job));
   const via = document.createElement("span");
   via.className = "via";
   const src = document.createElement("a");
-  src.href = job.url;
+  src.href = safeHref(job.url) || applyLink(job);
   src.target = "_blank";
   src.rel = "noopener noreferrer";
   src.textContent = sourceName(job.source);
   src.addEventListener("click", (e) => e.stopPropagation());
   via.append(t("via") + " ", src);
-  actions.append(write, save, via);
+  actions.append(...[write, apply, save, via].filter(Boolean));
   li.append(top, ex, actions);
   li.addEventListener("click", () => openJob(job));
   li.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === li) { e.preventDefault(); openJob(job); } });
@@ -1356,8 +1399,10 @@ function openJob(job) {
   $("jdSkills").hidden = !skills.length && !miss.length;
   fill($("jdHave"), have, li);
   fill($("jdMiss"), miss, li);
-  $("jdApply").href = job.apply || job.url;
-  $("jdSource").href = job.url;
+  const link = applyLink(job);
+  $("jdApply").hidden = !link;
+  if (link) { $("jdApply").href = link; $("jdApply").title = `${t("applyAt")} ${hostOf(link)}`; }
+  $("jdSource").href = safeHref(job.url) || link;
   $("jdSource").textContent = sourceName(job.source);
   $("jdText").textContent = job.text || job.excerpt;
   const old = $("jdSave");
@@ -1394,7 +1439,7 @@ $("jdClose").addEventListener("click", () => $("jobDialog").close());
 $("jdWrite").addEventListener("click", () => {
   if (!openJobRef) return;
   $("jobDialog").close();
-  useJob(jobText(openJobRef), openJobRef.apply || openJobRef.url, null);
+  writeFromJob(openJobRef);
 });
 $("jobDialog").addEventListener("click", (e) => { if (e.target === $("jobDialog")) $("jobDialog").close(); });
 
@@ -1471,11 +1516,18 @@ const jobText = (job) => [[job.title, job.company].filter(Boolean).join(" · "),
 function saveJobOnly(job) {
   const id = `j${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   apps.unshift({
-    id, at: Date.now(), updatedAt: Date.now(), lang: state.ui, job: jobText(job).slice(0, 8000), url: job.apply || job.url,
+    id, at: Date.now(), updatedAt: Date.now(), lang: state.ui, job: jobText(job).slice(0, 8000), url: applyLink(job),
     result: { job_title: job.title, company: job.company, match_score: job.match }, status: "saved", notes: "", extras: {}, jobOnly: true, source: job.source,
   });
   saveApps();
   renderRecent();
+}
+
+/** Start writing for a job from the search. If it's already saved, the application fills that saved entry. */
+function writeFromJob(job) {
+  const link = applyLink(job);
+  const saved = link ? apps.find((a) => a.jobOnly && a.url === link) : null;
+  useJob(jobText(job), link, saved ? saved.id : null);
 }
 
 function useJob(text, url, appId) {

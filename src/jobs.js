@@ -15,7 +15,7 @@
 // Left out on purpose: We Work Remotely (its API terms forbid job search services and storing its data), LinkedIn and
 // Indeed (no open API, scraping not allowed), Careerjet (needs each visitor's IP address sent to it).
 // Jobs are only shown in this app, never passed on to other job boards.
-import { htmlToText } from "./extract.js";
+import { htmlToText, decodeEntities } from "./extract.js";
 
 export const SOURCES = {
   remotive: { name: "Remotive", home: "https://remotive.com", ttl: 12 * 3600 },
@@ -75,7 +75,41 @@ function salaryText(min, max, currency, period) {
   return `${currency || ""} ${nums.join("–")}${period ? " / " + period : ""}`.trim();
 }
 
+/** A web link we can safely show as a button: absolute http(s) only, nothing else. */
+export function safeLink(u) {
+  const s = String(u || "").trim();
+  if (!/^https?:\/\//i.test(s)) return "";
+  try {
+    const url = new URL(s);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return "";
+    if (url.username || url.password) return "";
+    return url.toString();
+  } catch {
+    return "";
+  }
+}
+
+/** First outside web link in an HTML post (HN comments put the apply link there). */
+export function firstLink(html, skipHost = "") {
+  const src = decodeEntities(String(html || ""));
+  const hrefs = [...src.matchAll(/href\s*=\s*["']([^"']+)["']/gi)].map((m) => m[1]);
+  const bare = [...src.replace(/<[^>]*>/g, " ").matchAll(/https?:\/\/[^\s<>"')\]]+/gi)].map((m) => m[0].replace(/[.,;:!?]+$/, ""));
+  for (const u of [...hrefs, ...bare]) {
+    const ok = safeLink(u);
+    if (ok && !(skipHost && new URL(ok).hostname.endsWith(skipHost))) return ok;
+  }
+  return "";
+}
+
+/**
+ * Every job gets two links: `url` is the job's page on the site we found it on (always
+ * there, so we credit the source), and `apply` is where to apply. `apply` is the
+ * employer's own link when the site gives one, otherwise the same job page.
+ */
 function finish(job) {
+  const home = SOURCES[job.source]?.home || "";
+  job.url = safeLink(job.url) || home;
+  job.apply = safeLink(job.apply) || job.url;
   job.text = job.text.slice(0, MAX_TEXT);
   job.excerpt = excerpt(job.excerpt || job.text);
   return job;
@@ -245,7 +279,8 @@ export function fromHN(hit) {
     salary: (first.match(/[$€£]\s?\d[\d,.]*\s?[kK]?(\s?[-–]\s?[$€£]?\s?\d[\d,.]*\s?[kK]?)?/) || [""])[0],
     posted: hit.created_at_i ? Number(hit.created_at_i) * 1000 : null,
     url: `https://news.ycombinator.com/item?id=${encodeURIComponent(hit.objectID)}`,
-    apply: `https://news.ycombinator.com/item?id=${encodeURIComponent(hit.objectID)}`,
+    // The poster's own link (careers page or form) when the comment has one.
+    apply: firstLink(hit.comment_text, "ycombinator.com") || `https://news.ycombinator.com/item?id=${encodeURIComponent(hit.objectID)}`,
     tags: [],
     text,
   });

@@ -206,6 +206,7 @@
           <div class="match-txt">
             <h2 id="rTitle"></h2>
             <p id="rSummary"></p>
+            <p class="r-apply" id="rApply" hidden></p>
             <label class="status-row">
               <span data-t="status">Status</span>
               <select id="rStatus" class="status-select"></select>
@@ -350,9 +351,9 @@
       </div>
     </div>
     <div class="job-actions">
-      <button type="button" class="btn primary sm" id="jdWrite" data-t="writeApp">Write application</button>
+      <a class="btn primary sm" id="jdApply" target="_blank" rel="noopener noreferrer"><span data-t="applyOn">Apply on site</span> ↗</a>
+      <button type="button" class="btn ghost sm" id="jdWrite" data-t="writeApp">Write application</button>
       <button type="button" class="btn ghost sm" id="jdSave" data-t="saveJob">Save</button>
-      <a class="btn ghost sm" id="jdApply" target="_blank" rel="noopener noreferrer"><span data-t="applyOn">Apply on site</span> ↗</a>
     </div>
     <h3 data-t="aboutJob">About the job</h3>
     <div id="jdText" class="jd-text"></div>
