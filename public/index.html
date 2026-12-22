@@ -12,6 +12,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -20,7 +23,11 @@
       <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="currentColor"/><path d="M9 17l5 5 9-11" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span data-t="appName">Job Helper</span>
     </a>
-    <button id="langBtn" class="pill" type="button">العربية</button>
+    <div class="top-actions">
+      <button id="installBtn" class="pill" type="button" data-t="install" hidden>Install app</button>
+      <button id="trackerBtn" class="pill" type="button"><span data-t="myApps">My applications</span><b id="appCount" class="count-badge" hidden></b></button>
+      <button id="langBtn" class="pill" type="button">العربية</button>
+    </div>
   </header>
 
   <!-- ============ Landing (first visit) ============ -->
@@ -142,6 +149,7 @@
           <div class="seg" role="radiogroup" id="outLang">
             <button type="button" role="radio" data-v="en">English</button>
             <button type="button" role="radio" data-v="ar">العربية</button>
+            <button type="button" role="radio" data-v="tr">Türkçe</button>
           </div>
         </div>
         <div class="opt">
@@ -161,7 +169,7 @@
       </div>
 
       <div id="recentWrap" class="recent" hidden>
-        <h3 data-t="recent">Recent applications</h3>
+        <div class="recent-head"><h3 data-t="recent">Recent applications</h3><button type="button" class="btn link" id="seeAllBtn" data-t="seeAll">See all</button></div>
         <ul id="recentList"></ul>
       </div>
     </section>
@@ -193,6 +201,10 @@
           <div class="match-txt">
             <h2 id="rTitle"></h2>
             <p id="rSummary"></p>
+            <label class="status-row">
+              <span data-t="status">Status</span>
+              <select id="rStatus" class="status-select"></select>
+            </label>
           </div>
         </div>
 
@@ -200,8 +212,9 @@
           <button role="tab" type="button" data-tab="letter" data-t="tabLetter">Cover letter</button>
           <button role="tab" type="button" data-tab="points" data-t="tabPoints">CV points</button>
           <button role="tab" type="button" data-tab="email" data-t="tabEmail">Email</button>
-          <button role="tab" type="button" data-tab="skills" data-t="tabSkills">Skills</button>
+          <button role="tab" type="button" data-tab="skills" data-t="tabKeywords">Keywords</button>
           <button role="tab" type="button" data-tab="tips" data-t="tabTips">Interview</button>
+          <button role="tab" type="button" data-tab="more" data-t="tabMore">More</button>
         </div>
 
         <div class="tabpane" data-pane="letter">
@@ -226,6 +239,15 @@
         </div>
 
         <div class="tabpane" data-pane="skills" hidden>
+          <div class="ats">
+            <div class="ats-top"><b id="atsScore"></b><span id="atsText"></span></div>
+            <div class="bar"><i id="atsBar"></i></div>
+            <p class="sub" data-t="atsHint">Many companies scan CVs for these words before a person reads them. Add the missing ones to your CV only where they are true.</p>
+            <h3 data-t="kwFound">In your CV</h3>
+            <ul id="kwFound" class="chips ok"></ul>
+            <h3 data-t="kwMissing">Missing from your CV</h3>
+            <ul id="kwMissing" class="chips warn"></ul>
+          </div>
           <h3 data-t="matched">You already show</h3>
           <ul id="matched" class="chips ok"></ul>
           <h3 data-t="missing">The job also asks for</h3>
@@ -235,6 +257,21 @@
 
         <div class="tabpane" data-pane="tips" hidden>
           <ol id="tips" class="tips"></ol>
+          <button type="button" class="btn ghost sm" data-extra-go="questions" data-t="practiceBtn">Practice questions with answers</button>
+        </div>
+
+        <div class="tabpane" data-pane="more" hidden>
+          <p class="sub" data-t="moreHint">More things you can write for this job. Each one takes a few seconds.</p>
+          <div class="extras" id="extras"></div>
+          <div id="extraOut" class="extra-out" hidden>
+            <div class="extra-head"><h3 id="extraTitle"></h3><span class="hint" id="extraState"></span></div>
+            <textarea id="extraText" class="doc" rows="14"></textarea>
+            <div class="tools">
+              <button type="button" class="btn primary sm" id="extraCopy" data-t="copy">Copy</button>
+              <button type="button" class="btn ghost sm" id="extraWord" data-t="dlWord">Download Word</button>
+              <button type="button" class="btn ghost sm" id="extraAgain" data-t="regen">Write it again</button>
+            </div>
+          </div>
         </div>
 
         <div class="after">
@@ -246,10 +283,44 @@
     </section>
   </main>
 
+  <!-- ============ Tracker ============ -->
+  <main id="tracker" class="app wide" hidden>
+    <div class="tracker-head">
+      <h2 data-t="myApps">My applications</h2>
+      <div class="row-btns tight">
+        <button type="button" class="btn ghost sm" id="exportBtn" data-t="exportCsv">Export CSV</button>
+        <button type="button" class="btn primary sm" id="trackerNewBtn" data-t="newApp">New application</button>
+      </div>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="filters" id="filters" role="tablist"></div>
+    <ul id="appList" class="app-list"></ul>
+    <div id="appEmpty" class="empty" hidden>
+      <b data-t="emptyTitle">No applications yet</b>
+      <span data-t="emptyText">Each application you write is saved here, so you can track where you applied and what happened next.</span>
+      <button type="button" class="btn primary" id="emptyNewBtn" data-t="newApp">New application</button>
+    </div>
+  </main>
+
+  <dialog id="privacy" class="dialog">
+    <h2 data-t="privacyTitle">Your privacy</h2>
+    <ul>
+      <li data-t="privacy1">Your CV, job posts and applications are saved only in this browser, on this device.</li>
+      <li data-t="privacy2">When you press Write, your CV and the job post are sent to Cloudflare's AI to write the answer. Nothing is stored on our server.</li>
+      <li data-t="privacy3">Job links are read by our server only to get the job text.</li>
+      <li data-t="privacy4">You can delete everything at any time.</li>
+    </ul>
+    <div class="actions">
+      <button type="button" class="btn ghost" id="wipeBtn" data-t="wipe">Delete all my data</button>
+      <button type="button" class="btn primary" id="privacyClose" data-t="close">Close</button>
+    </div>
+  </dialog>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <footer class="foot">
     <span data-t="privacy">Your CV is sent only to write your answer and is never stored on our server.</span>
+    <button type="button" class="linkish" id="privacyBtn" data-t="privacyTitle">Your privacy</button>
     <span><span data-t="madeBy">Made by</span> <a href="https://yaseen369.github.io" target="_blank" rel="noopener">Yaseen Abdelrhman</a> · <a href="https://github.com/yaseen369/hiring-tracker" target="_blank" rel="noopener">GitHub</a></span>
   </footer>
 

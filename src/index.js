@@ -1,5 +1,5 @@
 // Cloudflare Worker: serves the API. Static files in ./public are served automatically.
-import { MODEL, validateInput, buildMessages, extractText, parseAnswer } from "./prompt.js";
+import { MODEL, EXTRAS, validateInput, buildMessages, buildExtraMessages, cleanExtra, extractText, parseAnswer } from "./prompt.js";
 import { checkJobUrl, extractJob, looksBlocked, FETCH_LIMITS } from "./extract.js";
 
 const MAX_BODY_BYTES = 40_000;
@@ -25,6 +25,11 @@ export default {
     if (url.pathname === "/api/fetch-job") {
       if (request.method !== "POST") return json({ error: "Use POST." }, 405);
       return handleFetchJob(request, env);
+    }
+
+    if (url.pathname === "/api/extra") {
+      if (request.method !== "POST") return json({ error: "Use POST." }, 405);
+      return handleExtra(request, env);
     }
 
     if (url.pathname === "/api/generate") {
@@ -106,6 +111,51 @@ async function handleGenerate(request, env) {
     return json({ code: "ai_error", error: "The AI model could not answer. Please try again." }, 502);
   }
   return json({ code: "parse_error", error: "The AI gave an unexpected answer. Please try again." }, 502);
+}
+
+const QUOTA_RE = /neuron|allocation|3036|daily/i;
+const BUSY = { code: "busy", error: "The free daily AI limit was reached or the model is busy. Please try again later." };
+
+async function handleExtra(request, env) {
+  const raw = await request.text();
+  if (raw.length > MAX_BODY_BYTES) return json({ code: "too_large", error: "Request is too large." }, 413);
+  let body;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    return json({ code: "bad_request", error: "Request body must be JSON." }, 400);
+  }
+  const kind = body && body.kind;
+  if (!Object.hasOwn(EXTRAS, kind)) return json({ code: "bad_request", error: "Unknown kind." }, 400);
+  const checked = validateInput(body);
+  if (!checked.ok) return json({ code: checked.code, error: checked.error }, 400);
+  const input = checked.value;
+
+  if (env.MOCK_AI === "1") {
+    return json({ kind, text: `Sample ${kind} text from mock mode.\n\nSecond paragraph.` });
+  }
+  if (!env.AI) return json({ code: "no_ai", error: "The AI binding is not configured." }, 500);
+
+  const messages = buildExtraMessages(kind, input);
+  let lastError = null;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const res = await env.AI.run(MODEL, {
+        messages,
+        max_completion_tokens: EXTRAS[kind].tokens * (input.language === "en" ? 1 : 2),
+        temperature: 0.4,
+      });
+      const text = cleanExtra(extractText(res));
+      if (text.length >= 20) return json({ kind, text, partial: res?.choices?.[0]?.finish_reason === "length" });
+      console.error(`Empty extra answer (try ${attempt})`, { kind, language: input.language, finish: res?.choices?.[0]?.finish_reason });
+    } catch (err) {
+      lastError = String(err && err.message ? err.message : err);
+      console.error(`Workers AI error on extra (try ${attempt}):`, lastError);
+      if (QUOTA_RE.test(lastError)) break;
+    }
+  }
+  if (lastError && /neuron|allocation|3036|rate|limit|capacity|daily/i.test(lastError)) return json(BUSY, 503);
+  return json({ code: "ai_error", error: "The AI model could not answer. Please try again." }, 502);
 }
 
 async function handleFetchJob(request, env) {
@@ -200,6 +250,7 @@ function mockResult(language) {
       summary: "خبرتك في Python و FastAPI و PostgreSQL تناسب الوظيفة، لكن الإعلان يطلب Docker ولم يظهر في سيرتك.",
       matched_skills: ["Python", "FastAPI", "PostgreSQL", "REST APIs"],
       missing_skills: ["Docker", "AWS"],
+      keywords: ["Python", "FastAPI", "PostgreSQL", "REST APIs", "Docker", "Git", "اختبارات"],
       cv_bullets: [
         "طوّرت واجهات REST باستخدام FastAPI وقاعدة بيانات PostgreSQL لمشروع التخرج.",
         "دمجت نموذج Whisper لتحويل الكلام إلى نص داخل تطبيق ويب.",
@@ -219,6 +270,7 @@ function mockResult(language) {
     summary: "Your Python, FastAPI and PostgreSQL work fits the role well, but the post asks for Docker, which your CV does not show.",
     matched_skills: ["Python", "FastAPI", "PostgreSQL", "REST APIs"],
     missing_skills: ["Docker", "AWS"],
+    keywords: ["Python", "FastAPI", "PostgreSQL", "REST APIs", "Docker", "Git", "unit tests"],
     cv_bullets: [
       "Built REST APIs with FastAPI and PostgreSQL for a graduation project.",
       "Integrated OpenAI Whisper speech-to-text into a web application.",

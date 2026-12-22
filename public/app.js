@@ -62,6 +62,33 @@ const T = {
     demoNote: "Preview: this is a sample answer.",
     justNow: "just now",
     partial: "The answer was a bit long and may be cut short. Try \"Write it again\" if anything is missing.",
+    myApps: "My applications", install: "Install app", status: "Status",
+    st_saved: "Saved", st_applied: "Applied", st_interview: "Interview", st_offer: "Offer", st_rejected: "Rejected", st_all: "All",
+    tabKeywords: "Keywords", tabMore: "More",
+    atsHint: "Many companies scan CVs for these words before a person reads them. Add the missing ones to your CV only where they are true.",
+    atsOf: "of the job's keywords are in your CV", kwFound: "In your CV", kwMissing: "Missing from your CV",
+    practiceBtn: "Practice questions with answers",
+    moreHint: "More things you can write for this job. Each one takes a few seconds.",
+    ex_followup: "Follow-up email", ex_followup_d: "Ask about your application a week after applying.",
+    ex_thankyou: "Thank-you email", ex_thankyou_d: "Send within a day after your interview.",
+    ex_linkedin: "LinkedIn headline and About", ex_linkedin_d: "Profile text aimed at jobs like this one.",
+    ex_questions: "Interview practice", ex_questions_d: "Likely questions with answers from your CV.",
+    ex_cv: "Tailored CV", ex_cv_d: "Your whole CV reordered and reworded for this job.",
+    writing: "Writing…", saved: "Saved in My applications",
+    exportCsv: "Export CSV", newApp: "New application", seeAll: "See all",
+    emptyTitle: "No applications yet",
+    emptyText: "Each application you write is saved here, so you can track where you applied and what happened next.",
+    open: "Open", del: "Delete", notes: "Notes", notesPh: "Contact person, salary, next step…",
+    stTotal: "Applications", stApplied: "Applied", stInterview: "Interviews", stOffer: "Offers",
+    confirmDel: "Tap again to delete", deleted: "Deleted",
+    privacyTitle: "Your privacy",
+    privacy1: "Your CV, job posts and applications are saved only in this browser, on this device.",
+    privacy2: "When you press Write, your CV and the job post are sent to Cloudflare's AI to write the answer. Nothing is stored on our server.",
+    privacy3: "Job links are read by our server only to get the job text.",
+    privacy4: "You can delete everything at any time.",
+    wipe: "Delete all my data", close: "Close", wiped: "All your data was deleted from this device.",
+    confirmWipe: "Tap again to delete everything",
+    updated: "Updated",
   },
   ar: {
     appName: "مساعد الوظائف",
@@ -115,6 +142,33 @@ const T = {
     demoNote: "معاينة: هذه إجابة نموذجية.",
     justNow: "الآن",
     partial: "كانت الإجابة طويلة وقد تكون ناقصة. اضغط «اكتبه من جديد» إن نقص شيء.",
+    myApps: "طلباتي", install: "ثبّت التطبيق", status: "الحالة",
+    st_saved: "محفوظ", st_applied: "تم التقديم", st_interview: "مقابلة", st_offer: "عرض", st_rejected: "مرفوض", st_all: "الكل",
+    tabKeywords: "الكلمات المفتاحية", tabMore: "المزيد",
+    atsHint: "كثير من الشركات تفحص السير الذاتية بحثاً عن هذه الكلمات قبل أن يقرأها أحد. أضف الناقص منها إلى سيرتك فقط إن كان صحيحاً.",
+    atsOf: "من الكلمات المفتاحية للوظيفة موجودة في سيرتك", kwFound: "موجودة في سيرتك", kwMissing: "غير موجودة في سيرتك",
+    practiceBtn: "أسئلة تدريبية مع إجابات",
+    moreHint: "أشياء أخرى يمكنك كتابتها لهذه الوظيفة. كل واحدة تستغرق ثوانٍ.",
+    ex_followup: "رسالة متابعة", ex_followup_d: "اسأل عن طلبك بعد أسبوع من التقديم.",
+    ex_thankyou: "رسالة شكر", ex_thankyou_d: "أرسلها خلال يوم من المقابلة.",
+    ex_linkedin: "عنوان ونبذة لينكدإن", ex_linkedin_d: "نص لملفك موجّه لوظائف مثل هذه.",
+    ex_questions: "تدريب على المقابلة", ex_questions_d: "أسئلة متوقعة مع إجابات من سيرتك.",
+    ex_cv: "سيرة ذاتية مخصصة", ex_cv_d: "سيرتك كاملة مرتبة ومعاد صياغتها لهذه الوظيفة.",
+    writing: "جارٍ الكتابة…", saved: "حُفظ في طلباتي",
+    exportCsv: "تصدير CSV", newApp: "طلب جديد", seeAll: "عرض الكل",
+    emptyTitle: "لا توجد طلبات بعد",
+    emptyText: "كل طلب تكتبه يُحفظ هنا، لتتابع أين قدّمت وماذا حدث بعد ذلك.",
+    open: "فتح", del: "حذف", notes: "ملاحظات", notesPh: "الشخص المسؤول، الراتب، الخطوة التالية…",
+    stTotal: "الطلبات", stApplied: "تم التقديم", stInterview: "مقابلات", stOffer: "عروض",
+    confirmDel: "اضغط مرة أخرى للحذف", deleted: "تم الحذف",
+    privacyTitle: "خصوصيتك",
+    privacy1: "سيرتك وإعلانات الوظائف وطلباتك تُحفظ فقط في هذا المتصفح على هذا الجهاز.",
+    privacy2: "عند الضغط على «اكتب» تُرسل سيرتك وإعلان الوظيفة إلى الذكاء الاصطناعي في Cloudflare لكتابة النتيجة. لا يُحفظ شيء على خادمنا.",
+    privacy3: "يقرأ خادمنا روابط الوظائف فقط للحصول على نص الوظيفة.",
+    privacy4: "يمكنك حذف كل شيء في أي وقت.",
+    wipe: "احذف كل بياناتي", close: "إغلاق", wiped: "حُذفت كل بياناتك من هذا الجهاز.",
+    confirmWipe: "اضغط مرة أخرى لحذف كل شيء",
+    updated: "تم التحديث",
   },
 };
 
@@ -216,6 +270,7 @@ $("langBtn").addEventListener("click", () => {
 function showLanding() {
   $("landing").hidden = false;
   $("app").hidden = true;
+  $("tracker").hidden = true;
   window.scrollTo(0, 0);
 }
 
@@ -224,6 +279,7 @@ function go(step) {
   if (step === 3 && !state.result && !state.busy && !state.failed) step = hasCv() ? 2 : 1;
   state.step = step;
   $("landing").hidden = true;
+  $("tracker").hidden = true;
   $("app").hidden = false;
   $("app").classList.toggle("wide", step === 3);
   document.querySelectorAll(".panel").forEach((p) => { p.hidden = Number(p.dataset.step) !== step; });
@@ -517,8 +573,8 @@ async function generate() {
     }
     state.result = data.result;
     state.resultLang = state.outLang;
+    state.currentId = saveApp(state.result, state.resultLang, state.job, $("jobUrl").value.trim());
     if (data.partial) toast(t("partial"));
-    addRecent(state.result, state.resultLang, state.job);
     stopLoading();
     renderResult();
   } catch (err) {
@@ -545,6 +601,7 @@ $("newJobBtn").addEventListener("click", () => {
   linkNote("");
   updateJobCount();
   state.result = null;
+  state.currentId = null;
   go(2);
 });
 
@@ -556,10 +613,12 @@ function fill(ul, items, make) {
 }
 const li = (text) => { const el = document.createElement("li"); el.textContent = text; return el; };
 
+let lastRendered = null;
 function renderResult() {
   const r = state.result;
   if (!r) return;
   const dir = state.resultLang === "ar" ? "rtl" : "ltr";
+  if (state.currentId !== lastRendered) { extraKind = null; lastRendered = state.currentId; $("extraText").value = ""; }
   const score = Number.isFinite(r.match_score) ? r.match_score : 0;
   $("ring").style.setProperty("--p", String(score));
   $("score").textContent = String(score);
@@ -583,10 +642,13 @@ function renderResult() {
     item.appendChild(b);
     return item;
   });
+  renderKeywords(r);
+  renderStatus();
+  renderExtras();
   fill($("matched"), r.matched_skills, li);
   fill($("missing"), r.missing_skills, li);
   fill($("tips"), r.interview_tips, li);
-  ["letter", "emailSubject", "emailBody", "points", "tips", "rTitle", "rSummary", "matched", "missing"].forEach((id) => { $(id).dir = dir; });
+  ["letter", "emailSubject", "emailBody", "points", "tips", "rTitle", "rSummary", "matched", "missing", "kwFound", "kwMissing", "extraText"].forEach((id) => { $(id).dir = dir; });
   $("switchLangBtn").textContent = switchLabel();
   showTab("letter");
   $("result").hidden = false;
@@ -620,31 +682,75 @@ document.addEventListener("click", (e) => {
   copyText(text);
 });
 
-$("dlWord").addEventListener("click", () => {
-  const dir = state.resultLang === "ar" ? "rtl" : "ltr";
-  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  const paras = $("letter").value.split(/\n{2,}/).map((p) => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`).join("");
-  const html = `<html><head><meta charset="utf-8"><style>body{font-family:Calibri,Arial,sans-serif;font-size:12pt;line-height:1.5}</style></head><body dir="${dir}">${paras}</body></html>`;
-  const blob = new Blob(["\ufeff", html], { type: "application/msword" });
-  const slug = (state.result.company || "cover-letter").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "cover-letter";
+function download(name, content, type) {
+  const blob = content instanceof Blob ? content : new Blob([content], { type });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `${slug}-cover-letter.doc`;
+  a.download = name;
   document.body.appendChild(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+function wordDoc(name, text) {
+  const dir = state.resultLang === "ar" ? "rtl" : "ltr";
+  const esc = (x) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const paras = text.split(/\n{2,}/).map((p) => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`).join("");
+  const html = `<html><head><meta charset="utf-8"><style>body{font-family:Calibri,Arial,sans-serif;font-size:12pt;line-height:1.5}</style></head><body dir="${dir}">${paras}</body></html>`;
+  download(name, new Blob(["\ufeff", html], { type: "application/msword" }));
+}
+
+$("dlWord").addEventListener("click", () => {
+  const slug = (state.result.company || "cover-letter").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "cover-letter";
+  wordDoc(`${slug}-cover-letter.doc`, $("letter").value);
 });
 
 /* ------------------------------------------------------------------ */
-/* Recent applications (this device only)                              */
+/* Applications tracker (saved in this browser only)                   */
 /* ------------------------------------------------------------------ */
-function addRecent(result, lang, job) {
-  const list = store.get("recent", []);
-  list.unshift({ at: Date.now(), lang, job: job.slice(0, 8000), result });
-  store.set("recent", list.slice(0, 8));
-  renderRecent();
+const STATUSES = ["saved", "applied", "interview", "offer", "rejected"];
+
+function loadApps() {
+  let apps = store.get("apps", null);
+  if (!apps) {
+    // Move results saved by the earlier version into the tracker.
+    apps = store.get("recent", []).map((r, i) => ({
+      id: `m${r.at}${i}`, at: r.at, updatedAt: r.at, lang: r.lang, job: r.job || "", url: "", result: r.result,
+      status: "saved", notes: "", extras: {},
+    }));
+    store.set("apps", apps);
+    store.del("recent");
+  }
+  return Array.isArray(apps) ? apps : [];
 }
+let apps = loadApps();
+const saveApps = () => { store.set("apps", apps.slice(0, 200)); updateCount(); };
+const findApp = (id) => apps.find((a) => a.id === id);
+
+function saveApp(result, lang, job, url) {
+  const id = `a${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  apps.unshift({ id, at: Date.now(), updatedAt: Date.now(), lang, job: job.slice(0, 8000), url: /^https?:/i.test(url) ? url : "", result, status: "saved", notes: "", extras: {} });
+  saveApps();
+  renderRecent();
+  return id;
+}
+
+function updateApp(id, patch) {
+  const a = findApp(id);
+  if (!a) return;
+  Object.assign(a, patch, { updatedAt: Date.now() });
+  if (patch.status === "applied" && !a.appliedAt) a.appliedAt = Date.now();
+  saveApps();
+}
+
+function updateCount() {
+  const n = apps.length;
+  $("appCount").textContent = String(n);
+  $("appCount").hidden = n === 0;
+}
+
+const appTitle = (a) => [a.result?.job_title, a.result?.company].filter(Boolean).join(" · ") || "—";
 
 function ago(ts) {
   const mins = Math.round((Date.now() - ts) / 60000);
@@ -652,39 +758,306 @@ function ago(ts) {
   if (mins < 1) return t("justNow");
   if (mins < 60) return rtf.format(-mins, "minute");
   if (mins < 1440) return rtf.format(-Math.round(mins / 60), "hour");
-  return rtf.format(-Math.round(mins / 1440), "day");
+  if (mins < 43200) return rtf.format(-Math.round(mins / 1440), "day");
+  return new Date(ts).toLocaleDateString(state.ui === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "short" });
+}
+
+function openApp(id) {
+  const a = findApp(id);
+  if (!a) return;
+  state.result = a.result;
+  state.resultLang = a.lang;
+  state.currentId = a.id;
+  state.failed = false;
+  $("jobText").value = state.job = a.job || "";
+  $("jobUrl").value = a.url || "";
+  updateJobCount();
+  go(3);
+  $("loading").hidden = true;
+  $("failed").hidden = true;
+  renderResult();
 }
 
 function renderRecent() {
-  const list = store.get("recent", []);
+  const list = apps.slice(0, 3);
   $("recentWrap").hidden = list.length === 0;
   $("recentList").replaceChildren(...list.map((item) => {
     const row = document.createElement("li");
     const b = document.createElement("button");
     b.type = "button";
     const title = document.createElement("span");
-    title.textContent = [item.result.job_title, item.result.company].filter(Boolean).join(" · ") || "—";
+    title.textContent = appTitle(item);
     title.dir = item.lang === "ar" ? "rtl" : "ltr";
     const meta = document.createElement("small");
     const sc = document.createElement("span");
     sc.className = "sc";
-    sc.textContent = Number.isFinite(item.result.match_score) ? `${item.result.match_score}%` : "";
-    meta.append(sc, " · ", ago(item.at));
+    sc.textContent = Number.isFinite(item.result?.match_score) ? `${item.result.match_score}%` : "";
+    meta.append(sc, " · ", t("st_" + item.status), " · ", ago(item.at));
     b.append(title, meta);
-    b.addEventListener("click", () => {
-      state.result = item.result;
-      state.resultLang = item.lang;
-      $("jobText").value = state.job = item.job || "";
-      updateJobCount();
-      go(3);
-      $("loading").hidden = true;
-      $("failed").hidden = true;
-      renderResult();
-    });
+    b.addEventListener("click", () => openApp(item.id));
     row.appendChild(b);
     return row;
   }));
 }
+
+function statusSelect(value, onChange) {
+  const sel = document.createElement("select");
+  sel.className = "status-select";
+  sel.setAttribute("aria-label", t("status"));
+  STATUSES.forEach((st) => {
+    const o = document.createElement("option");
+    o.value = st;
+    o.textContent = t("st_" + st);
+    sel.appendChild(o);
+  });
+  sel.value = value;
+  sel.addEventListener("change", () => onChange(sel.value));
+  return sel;
+}
+
+function renderStatus() {
+  const a = findApp(state.currentId);
+  const sel = $("rStatus");
+  sel.replaceChildren(...STATUSES.map((st) => { const o = document.createElement("option"); o.value = st; o.textContent = t("st_" + st); return o; }));
+  sel.value = a ? a.status : "saved";
+  sel.disabled = !a;
+}
+$("rStatus").addEventListener("change", (e) => { if (state.currentId) { updateApp(state.currentId, { status: e.target.value }); toast(t("updated")); renderRecent(); } });
+
+let filter = "all";
+function showTracker() {
+  if (state.busy) return;
+  $("landing").hidden = true;
+  $("app").hidden = true;
+  $("tracker").hidden = false;
+  renderTracker();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function renderTracker() {
+  const count = (st) => apps.filter((a) => a.status === st).length;
+  const statDefs = [
+    ["stTotal", apps.length],
+    ["stApplied", apps.filter((a) => a.status !== "saved").length],
+    ["stInterview", count("interview") + count("offer")],
+    ["stOffer", count("offer")],
+  ];
+  $("stats").replaceChildren(...statDefs.map(([k, n]) => {
+    const d = document.createElement("div");
+    d.className = "stat";
+    const b = document.createElement("b"); b.textContent = String(n);
+    const sp = document.createElement("span"); sp.textContent = t(k);
+    d.append(b, sp);
+    return d;
+  }));
+  $("filters").replaceChildren(...["all", ...STATUSES].map((st) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.setAttribute("role", "tab");
+    b.setAttribute("aria-selected", String(filter === st));
+    b.textContent = t("st_" + st);
+    const sm = document.createElement("small");
+    sm.textContent = String(st === "all" ? apps.length : count(st));
+    b.appendChild(sm);
+    b.addEventListener("click", () => { filter = st; renderTracker(); });
+    return b;
+  }));
+  const shown = apps.filter((a) => filter === "all" || a.status === filter);
+  $("appEmpty").hidden = apps.length > 0;
+  $("filters").hidden = $("stats").hidden = apps.length === 0;
+  $("exportBtn").hidden = apps.length === 0;
+  $("appList").replaceChildren(...shown.map((a) => {
+    const li = document.createElement("li");
+    li.className = "app-card";
+    const top = document.createElement("div");
+    top.className = "app-top";
+    const score = document.createElement("div");
+    score.className = "app-score";
+    score.textContent = Number.isFinite(a.result?.match_score) ? `${a.result.match_score}%` : "–";
+    const info = document.createElement("div");
+    info.className = "app-info";
+    const b = document.createElement("b");
+    b.textContent = appTitle(a);
+    b.dir = a.lang === "ar" ? "rtl" : "ltr";
+    const sm = document.createElement("small");
+    const dot = document.createElement("span");
+    dot.className = `dot s-${a.status}`;
+    sm.append(dot, t("st_" + a.status), " · ", ago(a.updatedAt || a.at));
+    info.append(b, sm);
+    top.append(score, info);
+
+    const row = document.createElement("div");
+    row.className = "app-row";
+    const sel = statusSelect(a.status, (v) => { updateApp(a.id, { status: v }); renderTracker(); renderRecent(); });
+    const grow = document.createElement("span");
+    grow.className = "grow";
+    const openB = document.createElement("button");
+    openB.type = "button"; openB.className = "btn ghost sm"; openB.textContent = t("open");
+    openB.addEventListener("click", () => openApp(a.id));
+    const delB = document.createElement("button");
+    delB.type = "button"; delB.className = "btn ghost sm"; delB.textContent = t("del");
+    armConfirm(delB, t("confirmDel"), () => {
+      apps = apps.filter((x) => x.id !== a.id);
+      saveApps();
+      renderTracker();
+      renderRecent();
+      toast(t("deleted"));
+    });
+    row.append(sel, grow, openB, delB);
+    if (a.url) {
+      const link = document.createElement("a");
+      link.href = a.url; link.target = "_blank"; link.rel = "noopener noreferrer";
+      link.className = "btn link"; link.textContent = "↗";
+      link.setAttribute("aria-label", "Job link");
+      row.insertBefore(link, grow);
+    }
+
+    const det = document.createElement("details");
+    const sum = document.createElement("summary");
+    sum.textContent = t("notes") + (a.notes ? ` · ${a.notes.slice(0, 40)}${a.notes.length > 40 ? "…" : ""}` : "");
+    const ta = document.createElement("textarea");
+    ta.value = a.notes || "";
+    ta.placeholder = t("notesPh");
+    ta.rows = 3;
+    ta.addEventListener("change", () => { updateApp(a.id, { notes: ta.value }); });
+    det.append(sum, ta);
+    li.append(top, row, det);
+    return li;
+  }));
+}
+
+$("trackerBtn").addEventListener("click", showTracker);
+$("seeAllBtn").addEventListener("click", showTracker);
+const startNew = () => {
+  $("jobText").value = state.job = "";
+  $("jobUrl").value = "";
+  linkNote("");
+  updateJobCount();
+  state.result = null;
+  state.currentId = null;
+  go(hasCv() ? 2 : 1);
+};
+$("trackerNewBtn").addEventListener("click", startNew);
+$("emptyNewBtn").addEventListener("click", startNew);
+
+$("exportBtn").addEventListener("click", () => {
+  const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const rows = [["Job title", "Company", "Match %", "Status", "Created", "Applied", "Link", "Notes"]];
+  apps.forEach((a) => rows.push([
+    a.result?.job_title, a.result?.company, a.result?.match_score, a.status,
+    new Date(a.at).toISOString().slice(0, 10), a.appliedAt ? new Date(a.appliedAt).toISOString().slice(0, 10) : "", a.url, a.notes,
+  ]));
+  download("job-applications.csv", "\ufeff" + rows.map((r) => r.map(esc).join(",")).join("\r\n"), "text/csv;charset=utf-8");
+});
+
+/* ------------------------------------------------------------------ */
+/* Keywords (applicant tracking system check)                          */
+/* ------------------------------------------------------------------ */
+const norm = (x) => toWestern(x).toLowerCase().replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[^\p{L}\p{N}+#.]+/gu, " ").trim();
+const toWestern = (x) => String(x).replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x660));
+
+function keywordInCv(kw, cvNorm) {
+  const k = norm(kw);
+  if (!k) return false;
+  if (cvNorm.includes(k)) return true;
+  // Multi-word phrases: count as found when every word appears.
+  const stem = (w) => (w.length > 4 && w.endsWith("s") ? w.slice(0, -1) : w);
+  if (cvNorm.includes(stem(k))) return true;
+  const words = k.split(" ").filter((w) => w.length > 2).map(stem);
+  return words.length > 1 && words.every((w) => cvNorm.includes(w));
+}
+
+function renderKeywords(r) {
+  const kws = [...new Set(r.keywords || [])];
+  const cvNorm = " " + norm(state.cv?.text || "") + " ";
+  const found = kws.filter((k) => keywordInCv(k, cvNorm));
+  const missing = kws.filter((k) => !found.includes(k));
+  const pct = kws.length ? Math.round((found.length / kws.length) * 100) : 0;
+  $("atsScore").textContent = kws.length ? `${found.length}/${kws.length}` : "–";
+  $("atsText").textContent = t("atsOf");
+  $("atsBar").style.width = pct + "%";
+  fill($("kwFound"), found, li);
+  fill($("kwMissing"), missing, li);
+  document.querySelector(".ats").hidden = kws.length === 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* Extras: written on demand                                           */
+/* ------------------------------------------------------------------ */
+const EXTRA_KINDS = ["followup", "thankyou", "linkedin", "questions", "cv"];
+let extraKind = null;
+
+function renderExtras() {
+  const a = findApp(state.currentId);
+  const done = (a && a.extras) || {};
+  $("extras").replaceChildren(...EXTRA_KINDS.map((k) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "extra" + (done[k] ? " done" : "") + (k === extraKind ? " on" : "");
+    const bt = document.createElement("b"); bt.textContent = t("ex_" + k);
+    const sp = document.createElement("span"); sp.textContent = t("ex_" + k + "_d");
+    b.append(bt, sp);
+    b.addEventListener("click", () => runExtra(k, false));
+    return b;
+  }));
+  $("extraOut").hidden = !extraKind;
+  if (extraKind && done[extraKind] && !$("extraText").value) $("extraText").value = done[extraKind];
+}
+
+async function runExtra(kind, force) {
+  const a = findApp(state.currentId);
+  extraKind = kind;
+  $("extraTitle").textContent = t("ex_" + kind);
+  $("extraOut").hidden = false;
+  if (!force && a && a.extras && a.extras[kind]) {
+    $("extraText").value = a.extras[kind];
+    $("extraState").textContent = "";
+    renderExtras();
+    return;
+  }
+  $("extraText").value = "";
+  $("extraState").textContent = t("writing");
+  renderExtras();
+  document.querySelectorAll(".extra, #extraAgain").forEach((b) => { b.disabled = true; });
+  try {
+    let data;
+    if (DEMO) {
+      await new Promise((r) => setTimeout(r, 1500));
+      data = { text: demoExtra(kind, state.resultLang) };
+    } else {
+      const res = await fetch("/api/extra", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ kind, jobPost: state.job || a?.job || "", cv: state.cv?.text || "", language: state.resultLang, tone: state.tone }),
+      });
+      data = await res.json().catch(() => null);
+      if (!res.ok || !data || !data.text) throw new Error((data && ERR[data.code] && t(ERR[data.code])) || t("aiError"));
+    }
+    if (extraKind !== kind) return;
+    $("extraText").value = data.text;
+    $("extraState").textContent = "";
+    if (a) { a.extras = { ...(a.extras || {}), [kind]: data.text }; updateApp(a.id, { extras: a.extras }); }
+  } catch (err) {
+    $("extraState").textContent = err.message || t("aiError");
+  } finally {
+    document.querySelectorAll(".extra, #extraAgain").forEach((b) => { b.disabled = false; });
+    renderExtras();
+  }
+}
+
+$("extraAgain").addEventListener("click", () => { if (extraKind) runExtra(extraKind, true); });
+$("extraCopy").addEventListener("click", () => copyText($("extraText").value));
+$("extraText").addEventListener("change", () => {
+  const a = findApp(state.currentId);
+  if (a && extraKind) { a.extras = { ...(a.extras || {}), [extraKind]: $("extraText").value }; updateApp(a.id, { extras: a.extras }); }
+});
+$("extraWord").addEventListener("click", () => wordDoc(`${extraKind || "text"}.doc`, $("extraText").value));
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-extra-go]");
+  if (!b) return;
+  showTab("more");
+  runExtra(b.dataset.extraGo, false);
+});
 
 /* ------------------------------------------------------------------ */
 /* Helpers                                                             */
@@ -693,6 +1066,28 @@ function switchLabel() {
   const toArabic = state.resultLang !== "ar";
   if (state.ui === "ar") return toArabic ? "اكتبه بالعربية" : "اكتبه بالإنجليزية";
   return toArabic ? "Write it in Arabic" : "Write it in English";
+}
+
+/** Two-tap confirm inside the page (works where browser dialogs are blocked). */
+function armConfirm(btn, question, action) {
+  let armed = false;
+  let timer = null;
+  let label = btn.textContent;
+  btn.addEventListener("click", () => {
+    if (!armed) {
+      armed = true;
+      label = btn.textContent;
+      btn.textContent = question;
+      btn.classList.add("danger");
+      timer = setTimeout(() => { armed = false; btn.textContent = label; btn.classList.remove("danger"); }, 4000);
+      return;
+    }
+    clearTimeout(timer);
+    armed = false;
+    btn.textContent = label;
+    btn.classList.remove("danger");
+    action();
+  });
 }
 
 function showErr(id, msg) { $(id).textContent = msg; $(id).hidden = !msg; }
@@ -706,6 +1101,18 @@ function toast(msg) {
   toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
 }
 
+function demoExtra(kind, lang) {
+  const ar = lang === "ar";
+  const texts = {
+    followup: ar ? "الموضوع: متابعة طلب وظيفة مطور واجهات خلفية مبتدئ\n\nالسلام عليكم،\n\nتقدمت الأسبوع الماضي لوظيفة مطور الواجهات الخلفية المبتدئ، وأردت الاطمئنان على حالة طلبي. ما زلت متحمسة جداً للانضمام إلى فريقكم.\n\nمع التحية،\nلينا محمود" : "Subject: Following up on my Junior Backend Developer application\n\nHello,\n\nI applied for the Junior Backend Developer role last week and wanted to check on the status of my application. I'm still very excited about building APIs with your team.\n\nBest regards,\nLina Mahmoud",
+    thankyou: ar ? "الموضوع: شكراً على المقابلة\n\nشكراً لوقتكم اليوم. استمتعت بالحديث عن واجهات FastAPI التي يبنيها فريقكم.\n\nمع التحية،\nلينا محمود" : "Subject: Thank you for today's interview\n\nThank you for your time today. I enjoyed hearing about the APIs your team is building, and it made me even more excited about the role.\n\nBest regards,\nLina Mahmoud",
+    linkedin: ar ? "العنوان:\nمطورة واجهات خلفية | Python و FastAPI و PostgreSQL\n\nنبذة:\nخريجة هندسة برمجيات 2026، أبني واجهات برمجية سريعة وموثوقة…" : "Headline:\nBackend Developer | Python, FastAPI, PostgreSQL | AI integrations\n\nAbout:\nI'm a 2026 Software Engineering graduate who builds fast, well-tested APIs…",
+    questions: ar ? "س: حدثينا عن مشروع بنيتِه باستخدام FastAPI.\nج: في مشروع محوّل المحاضرات…\n\nس: كيف تختبرين واجهة REST؟\nج: كتبت أكثر من 40 اختبار وحدة…" : "Q: Tell us about a project you built with FastAPI.\nA: In my Lecture Transcriber project I…\n\nQ: How do you test a REST API?\nA: For the Clinic Booking API I wrote 40+ unit tests…",
+    cv: ar ? "لينا محمود\nخريجة هندسة برمجيات 2026\n\nالمهارات\n- Python، FastAPI، Flask، PostgreSQL…" : "LINA MAHMOUD\nSoftware Engineering graduate, 2026\n\nSKILLS\n- Python, FastAPI, Flask, PostgreSQL, REST APIs, unit testing…",
+  };
+  return (ar ? "معاينة: نص نموذجي.\n\n" : "Preview: sample text.\n\n") + texts[kind];
+}
+
 function demoResult(lang) {
   if (lang === "ar") {
     return {
@@ -713,6 +1120,7 @@ function demoResult(lang) {
       summary: "خبرتك في Python و FastAPI و PostgreSQL تناسب الوظيفة جيداً، لكن الإعلان يطلب Docker ولم يظهر في سيرتك.",
       matched_skills: ["Python", "FastAPI", "Flask", "PostgreSQL", "Git", "REST APIs", "اختبارات الوحدات", "دمج واجهات الذكاء الاصطناعي"],
       missing_skills: ["Docker", "النشر السحابي"],
+      keywords: ["Python", "FastAPI", "Flask", "PostgreSQL", "REST APIs", "Docker", "Git", "unit tests", "SQL", "cloud"],
       cv_bullets: [
         "طوّرت تطبيق ويب يحوّل المحاضرات المسجلة إلى ملاحظات قابلة للبحث باستخدام Whisper و FastAPI.",
         "بنيت واجهة REST بلغة Flask مع قاعدة بيانات PostgreSQL لحجز المواعيد، وغطيتها بأكثر من 40 اختبار وحدة.",
@@ -731,6 +1139,7 @@ function demoResult(lang) {
     summary: "Your Python, FastAPI and PostgreSQL work fits this role well. The post also asks for Docker, which your CV doesn't show yet.",
     matched_skills: ["Python", "FastAPI", "Flask", "PostgreSQL", "Git", "REST APIs", "Unit testing", "AI API integration"],
     missing_skills: ["Docker", "Cloud deployment"],
+    keywords: ["Python", "FastAPI", "Flask", "PostgreSQL", "REST APIs", "Docker", "Git", "unit tests", "integration tests", "SQL", "cloud"],
     cv_bullets: [
       "Built a web app that turns recorded lectures into searchable notes using OpenAI Whisper and FastAPI.",
       "Developed a Flask REST API with PostgreSQL for appointment booking, covered by 40+ unit tests.",
@@ -744,6 +1153,39 @@ function demoResult(lang) {
     email_body: "Hello,\n\nPlease find my CV attached for the Junior Backend Developer role. I build REST APIs with Python, FastAPI and PostgreSQL, and I'd be glad to bring that to Brightpath Labs.\n\nI'm happy to talk at a time that suits you.\n\nBest regards,\nLina Mahmoud",
   };
 }
+
+/* ------------------------------------------------------------------ */
+/* Privacy, install, offline */
+$("privacyBtn").addEventListener("click", () => { try { $("privacy").showModal(); } catch { $("privacy").setAttribute("open", ""); } });
+$("privacyClose").addEventListener("click", () => $("privacy").close());
+armConfirm($("wipeBtn"), t("confirmWipe"), () => {
+  ["cv", "apps", "recent", "prefs", "seen", "remember"].forEach((k) => store.del(k));
+  apps = [];
+  state.cv = null;
+  state.result = null;
+  state.currentId = null;
+  updateCount();
+  renderRecent();
+  renderCv();
+  $("privacy").close();
+  toast(t("wiped"));
+  showLanding();
+});
+
+let installEvent = null;
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvent = e; $("installBtn").hidden = false; });
+$("installBtn").addEventListener("click", async () => {
+  if (!installEvent) return;
+  installEvent.prompt();
+  await installEvent.userChoice.catch(() => null);
+  installEvent = null;
+  $("installBtn").hidden = true;
+});
+if (!DEMO && "serviceWorker" in navigator && location.protocol === "https:") {
+  navigator.serviceWorker.register("/sw.js").catch(() => {});
+}
+
+updateCount();
 
 /* ------------------------------------------------------------------ */
 /* Start                                                               */

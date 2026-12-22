@@ -12,17 +12,29 @@
 
 ## Features
 
+**Write**
 - **Three simple steps:** add your CV, add the job, get your application. Returning users skip straight to step 2.
-- **Job link or text:** paste a job link and the app reads the post (using schema.org JobPosting data when the site has it); sites that block reading, like LinkedIn, fall back to pasting the text
 - **CV upload:** PDF, Word (.docx) or text, read in the browser (pdf.js and mammoth), so the file itself is never uploaded
-- **Match score** with the skills you already show and the ones the job also asks for
-- **Cover letter** in English or Modern Standard Arabic, in a professional, friendly or confident tone; edit it, copy it or download it as a Word file
+- **Job link or text:** paste a job link and the app reads the post (schema.org JobPosting data first); sites that block reading, like LinkedIn, fall back to pasting the text
+- **Cover letter** in English, Arabic or Turkish, in a professional, friendly or confident tone; edit, copy or download as Word
 - **5 to 7 CV bullet points** rewritten for the job, using only what is in your CV (no invented experience); tap one to copy it
 - **Ready-to-send email** (subject and message) for applying by email
-- **Interview tips** for the role
-- **Recent applications** saved on your device, so you can reopen past results
-- **Bilingual interface** with full right-to-left layout for Arabic, mobile-first, light and dark mode
-- **Private by design:** nothing is stored on the server; your CV and history stay in your own browser
+
+**Check**
+- **Match score** with the skills you already show and the ones the job also asks for
+- **Keyword check (ATS):** the job's key terms, which ones your CV already has and which are missing
+- **Interview tips**
+
+**More, written on demand** (saves the free AI quota)
+- Follow-up email, thank-you email after an interview, LinkedIn headline and About text, interview practice questions with answers, and a full CV tailored to the job (download as Word)
+
+**Track**
+- **My applications:** every application is saved with its status (saved, applied, interview, offer, rejected), notes and job link, with counts and filters; export to CSV
+
+**Everywhere**
+- Bilingual interface (English and Arabic, full right-to-left), mobile-first, light and dark mode
+- Installable on phones and desktops (web app manifest and service worker), opens offline
+- **Private by design:** nothing is stored on the server; your CV and applications stay in your browser, and one button deletes them all
 - **Free to run:** Cloudflare Workers + Workers AI free tier, no API keys, no database
 
 ## How it works
@@ -47,7 +59,7 @@ Worker parses and cleans the JSON → browser renders the result
 | AI model | Google Gemma 4 26B A4B on Cloudflare Workers AI |
 | Tests | Node's built-in test runner (`node --test`) |
 
-**Cost:** the Workers free plan includes 10,000 AI "neurons" a day. One generation uses roughly 50 to 100 neurons, so about 100 to 200 free generations a day. On the free plan, going over the limit just returns a "try again later" message; you are never charged.
+**Cost:** the Workers free plan includes 10,000 AI "neurons" a day. One application uses roughly 50 to 150 neurons (Arabic and Turkish use more), so roughly 60 to 150 free applications a day; extras are only written when asked for. On the free plan, going over the limit just returns a "try again later" message; you are never charged.
 
 ## Project structure
 
@@ -103,12 +115,14 @@ Then open <http://localhost:8787>.
   "jobPost": "full job description",
   "cv": "CV text",
   "name": "optional",
-  "language": "en | ar",
+  "language": "en | ar | tr",
   "tone": "professional | friendly | confident"
 }
 ```
 
-Returns `{ "result": { job_title, company, match_score, summary, matched_skills[], missing_skills[], cv_bullets[], cover_letter, interview_tips[], email_subject, email_body }, "model": "..." }`.
+Returns `{ "result": { job_title, company, match_score, summary, matched_skills[], missing_skills[], keywords[], cv_bullets[], cover_letter, interview_tips[], email_subject, email_body }, "model": "..." }`.
+
+`POST /api/extra` with the same fields plus `"kind": "followup" | "thankyou" | "linkedin" | "questions" | "cv"` returns `{ kind, text }`.
 
 `POST /api/fetch-job` with `{ "url": "https://…" }` returns `{ title, company, text }`. Only public http(s) links are fetched (no private or local addresses, 10 s and 2 MB limits).
 
