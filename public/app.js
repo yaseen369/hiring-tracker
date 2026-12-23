@@ -906,8 +906,9 @@ function renderRecent() {
     const b = document.createElement("button");
     b.type = "button";
     const title = document.createElement("span");
-    title.textContent = appTitle(item);
-    title.dir = "auto";
+    const tt = document.createElement("bdi");
+    tt.textContent = appTitle(item);
+    title.append(tt);
     const meta = document.createElement("small");
     const sc = document.createElement("span");
     sc.className = "sc";
@@ -1023,8 +1024,11 @@ function renderTracker() {
     const info = document.createElement("div");
     info.className = "app-info";
     const b = document.createElement("b");
-    b.textContent = appTitle(a);
-    b.dir = "auto"; // follow the title's own script, not the letter language
+    // <bdi> keeps an English title in the right word order on an Arabic page,
+    // while the line itself stays aligned with the rest of the page.
+    const bt = document.createElement("bdi");
+    bt.textContent = appTitle(a);
+    b.append(bt);
     const sm = document.createElement("small");
     const dot = document.createElement("span");
     dot.className = `dot s-${a.status}`;
