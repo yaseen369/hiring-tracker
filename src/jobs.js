@@ -669,6 +669,27 @@ export const placeNorm = (s) => String(s || "").toLowerCase()
   .replace(/[^\p{L}\p{N}+#.]+/gu, " ").trim();
 const REMOTE_WORDS = ["remote", "عن بعد", "من المنزل", "anywhere", "worldwide"];
 
+// Remote jobs that say they are only for one country or region, read from the title and location.
+const ONLY_FOR = [
+  [["united states"], /\b(us|usa|u\.s\.?|united states|america)n?( based)?[ -]only\b|\bonly (in )?(the )?(us|usa|united states)\b|\bus work authori[sz]ation\b|\bus citizens?\b/],
+  [["canada"], /\bcanada( based)?[ -]only\b|\bonly (in )?canada\b/],
+  [["united kingdom"], /\b(uk|united kingdom)( based)?[ -]only\b|\bonly (in )?(the )?uk\b|\bright to work in the uk\b/],
+  [["germany", "netherlands", "france", "cyprus", "united kingdom"], /\b(eu|europe)( based)?[ -]only\b|\bonly (in )?(the )?(eu|europe)\b/],
+];
+const titleCase = (s) => s.replace(/\b\p{L}/gu, (c) => c.toUpperCase());
+const LABEL = { uae: "United Arab Emirates", "united states": "United States", "united kingdom": "United Kingdom" };
+
+/** The typed place in English, when it is on the list: { country, city } for links to other job sites. */
+export function placeName(location) {
+  const typed = " " + placeNorm(location) + " ";
+  for (const [k, p] of Object.entries(PLACES)) {
+    const c = p.cities.find((names) => hasAny(typed, names));
+    if (c) return { key: k, country: LABEL[k] || titleCase(k), city: titleCase(c[0]) };
+  }
+  for (const [k, p] of Object.entries(PLACES)) if (hasAny(typed, p.names)) return { key: k, country: LABEL[k] || titleCase(k), city: "" };
+  return null;
+}
+
 /**
  * How a job fits someone in this place: "here" when the job is in that place, "remote" when it's a
  * remote job they can do from there (open worldwide or to their region), "" when it doesn't fit.
@@ -702,6 +723,9 @@ export function placeFit(job, location) {
     if (hasAny(loc, want.split(" ").filter((w) => w.length > 2))) return "here";
     if (!isRemote) return "";
   }
+  // A remote job only for another country, like "US only", doesn't suit someone here.
+  const said = (job.title || "").toLowerCase() + " " + (job.location || "").toLowerCase();
+  if (key && ONLY_FOR.some(([keys, re]) => re.test(said) && !keys.includes(key))) return "";
   if (job.worldwide || /anywhere|worldwide|global|international/.test(loc)) return "remote";
   if (key && REGIONS[key].some((r) => loc.includes(" " + r + " "))) return "remote";
   // "Remote" with no place named.

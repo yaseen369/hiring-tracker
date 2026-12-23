@@ -105,7 +105,7 @@ const T = {
     findLabel: "Job title or keywords", findPh: "Job title or keywords, e.g. Python developer", search: "Search",
     suggest: "Suggest from my CV", suggesting: "Reading your CV…", worldwideOnly: "Worldwide only",
     searching: "Searching job boards…", jobsFrom: "Jobs from", found: "jobs found, best matches first", fromSites: "from", sitesWord: "sites", alsoOn: "Search the same on:", loadingText: "Loading the full job text…", textFailed: "Couldn't load the full text here. Open the job page to read it.", companySites: "company career pages",
-    noJobs: "No jobs found. Try a shorter title, like \"Python\" or \"Frontend\".", noJobsHere: "No jobs found for this place on these sites. Try a nearby city, the country, or the job sites below.", inPlaceN: "in", remoteOpenN: "remote and open to you there", jobsFailed: "The job sites didn't answer. Please try again in a minute.",
+    noJobs: "No jobs found. Try a shorter title, like \"Python\" or \"Frontend\".", noJobsHere: "No jobs found for this place on these sites. Try a nearby city, the country, or the job sites below.", inPlaceN: "in", remoteOpenN: "remote and open to you there", noneInPlace: "These sites have no office jobs in {p} right now, so these are remote jobs open to you there. The links below search jobs in {p}.", jobsFailed: "The job sites didn't answer. Please try again in a minute.",
     oneFailed: "One job site didn't answer, so these results may be incomplete.",
     writeApp: "Write application", saveJob: "Save", savedJob: "Saved", viewJob: "View job", via: "via",
     needCv: "Add your CV first, then I can suggest job titles.", match: "match", worldwide: "Worldwide",
@@ -211,7 +211,7 @@ const T = {
     findLabel: "المسمى الوظيفي أو كلمات مفتاحية", findPh: "المسمى الوظيفي أو كلمات، مثل Python developer", search: "بحث",
     suggest: "اقترح من سيرتي", suggesting: "نقرأ سيرتك…", worldwideOnly: "من أي دولة فقط",
     searching: "نبحث في مواقع الوظائف…", jobsFrom: "الوظائف من", found: "وظيفة، الأنسب أولاً", fromSites: "من", sitesWord: "مواقع", alsoOn: "ابحث عن نفس الوظيفة في:", loadingText: "نحمّل نص الوظيفة كاملاً…", textFailed: "تعذّر تحميل النص كاملاً هنا. افتح صفحة الوظيفة لقراءته.", companySites: "صفحات توظيف الشركات",
-    noJobs: "لم نجد وظائف. جرّب مسمى أقصر مثل Python أو Frontend.", noJobsHere: "لم نجد وظائف لهذا المكان في هذه المواقع. جرّب مدينة قريبة أو اسم الدولة أو مواقع الوظائف بالأسفل.", inPlaceN: "في", remoteOpenN: "عن بُعد ومتاحة لك من هناك", jobsFailed: "لم تستجب مواقع الوظائف. حاول بعد دقيقة.",
+    noJobs: "لم نجد وظائف. جرّب مسمى أقصر مثل Python أو Frontend.", noJobsHere: "لم نجد وظائف لهذا المكان في هذه المواقع. جرّب مدينة قريبة أو اسم الدولة أو مواقع الوظائف بالأسفل.", inPlaceN: "في", remoteOpenN: "عن بُعد ومتاحة لك من هناك", noneInPlace: "لا توجد في هذه المواقع وظائف في {p} الآن، لذلك هذه وظائف عن بُعد متاحة لك من هناك. الروابط بالأسفل تبحث عن وظائف في {p}.", jobsFailed: "لم تستجب مواقع الوظائف. حاول بعد دقيقة.",
     oneFailed: "أحد مواقع الوظائف لم يستجب، لذلك قد تكون النتائج ناقصة.",
     writeApp: "اكتب طلب التقديم", saveJob: "حفظ", savedJob: "محفوظة", viewJob: "عرض الوظيفة", via: "عبر",
     needCv: "أضف سيرتك أولاً لأقترح عليك مسميات وظيفية.", match: "تطابق", worldwide: "من أي مكان",
@@ -1297,6 +1297,7 @@ async function fetchJobs(q, loc, onUpdate = () => {}) {
       const data = await res.json().catch(() => null);
       if (!res.ok || !data || !Array.isArray(data.jobs)) throw apiError(res, data, "jobsFailed");
       jobs = mergeJobs(jobs, data.jobs);
+      if (data.place !== undefined) lastPlace = data.place;
       (data.failed || []).forEach((f) => failed.push(f));
     } catch (err) {
       failed.push(site.id || "all");
@@ -1327,6 +1328,7 @@ async function findJobs(opts = {}) {
   $("findBtn").disabled = true;
   lastJobs = [];
   lastFailed = [];
+  lastPlace = null;
   lastQuery = { q, loc };
   shownCount = PAGE;
   const ss = findSavedSearch(q, loc);
@@ -1362,6 +1364,7 @@ async function findJobs(opts = {}) {
   }
 }
 let lastFailed = [];
+let lastPlace = null;
 
 const SOURCE_NAMES = { remotive: "Remotive", himalayas: "Himalayas", jobicy: "Jobicy", jooble: "Jooble", remoteok: "Remote OK", arbeitnow: "Arbeitnow", hn: "Hacker News", adzuna: "Adzuna", jsearch: "Google for Jobs", greenhouse: "Greenhouse", lever: "Lever", ashby: "Ashby", workable: "Workable", all: "all sites" };
 /** "greenhouse:3" -> "Greenhouse". */
@@ -1385,19 +1388,22 @@ const ELSEWHERE = [
   ["Indeed", (q, l) => `https://www.indeed.com/jobs?q=${encodeURIComponent(q)}${l ? "&l=" + encodeURIComponent(l) : ""}`],
   ["Google Jobs", (q, l) => `https://www.google.com/search?q=${encodeURIComponent(`${q} jobs ${l}`.trim())}&ibp=htl;jobs`],
   ["Glassdoor", (q) => `https://www.glassdoor.com/Job/jobs.htm?sc.keyword=${encodeURIComponent(q)}`],
-  ["Wuzzuf", (q) => `https://wuzzuf.net/search/jobs/?q=${encodeURIComponent(q)}`],
+  // Wuzzuf is for Egypt: filter by the city or the country when the place is in Egypt.
+  ["Wuzzuf", (q, l, p) => `https://wuzzuf.net/search/jobs/?q=${encodeURIComponent(q)}${p && p.key === "egypt" ? (p.city ? "&filters%5Bcity%5D%5B0%5D=" + encodeURIComponent(p.city) : "&filters%5Bcountry%5D%5B0%5D=Egypt") : ""}`],
   ["Bayt", (q) => `https://www.bayt.com/en/international/jobs/${slugify(q)}-jobs/`],
-  ["Naukrigulf", (q) => `https://www.naukrigulf.com/${slugify(q)}-jobs`],
+  ["Naukrigulf", (q, l, p) => `https://www.naukrigulf.com/${slugify(q)}-jobs${p ? "-in-" + slugify(p.city || p.country) : ""}`],
 ];
 function slugify(q) { return String(q).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "jobs"; }
 function renderElsewhere() {
   const { q, loc } = lastQuery;
+  // A known place goes to other sites in English ("Cairo, Egypt"), even when typed in Arabic.
+  const where = lastPlace ? [lastPlace.city, lastPlace.country].filter(Boolean).join(", ") : loc;
   const box = $("elsewhere");
   if (!q) { box.hidden = true; return; }
   const links = ELSEWHERE.map(([name, mk]) => {
     const a = document.createElement("a");
     a.className = "chip-link";
-    a.href = mk(q, loc); a.target = "_blank"; a.rel = "noopener noreferrer";
+    a.href = mk(q, where, lastPlace); a.target = "_blank"; a.rel = "noopener noreferrer";
     a.textContent = `${name} ↗`;
     return a;
   });
@@ -1417,8 +1423,10 @@ function renderJobs() {
     const sites = new Set(lastJobs.map((j) => j.source)).size;
     const failedNames = [...new Set(lastFailed.map(sourceName))];
     const nHere = lastQuery.loc ? jobs.filter((j) => j.place !== "remote").length : 0;
-    const placePart = lastQuery.loc ? ` (${nHere} ${t("inPlaceN")} ${lastQuery.loc}, ${jobs.length - nHere} ${t("remoteOpenN")})` : "";
-    info.textContent = `${jobs.length} ${t("found")}` + placePart + (sites > 1 ? ` · ${t("fromSites")} ${sites} ${t("sitesWord")}` : "") + (jobs.length < lastJobs.length ? ` (${lastJobs.length - jobs.length} ${t("hiddenByFilters")})` : "") + (failedNames.length ? ` · ${t("someFailed")}: ${failedNames.join(", ")}` : "");
+    const place = "\u2068" + lastQuery.loc + "\u2069";
+    const placePart = lastQuery.loc && nHere ? ` (${nHere} ${t("inPlaceN")} ${place}, ${jobs.length - nHere} ${t("remoteOpenN")})` : "";
+    const nonePart = lastQuery.loc && !nHere ? " · " + t("noneInPlace").replaceAll("{p}", place) : "";
+    info.textContent = `${jobs.length} ${t("found")}` + placePart + (sites > 1 ? ` · ${t("fromSites")} ${sites} ${t("sitesWord")}` : "") + (jobs.length < lastJobs.length ? ` (${lastJobs.length - jobs.length} ${t("hiddenByFilters")})` : "") + (failedNames.length ? ` · ${t("someFailed")}: ${failedNames.join(", ")}` : "") + nonePart;
   }
   renderElsewhere();
   const savedUrls = new Set(apps.map((a) => a.url).filter(Boolean));

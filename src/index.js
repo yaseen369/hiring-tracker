@@ -1,6 +1,6 @@
 // Cloudflare Worker: serves the API. Static files in ./public are served automatically.
 import { MODEL, MODELS, EXTRAS, LIMITS, validateInput, buildMessages, buildExtraMessages, buildProfileMessages, parseProfile, cleanExtra, extractText, parseAnswer } from "./prompt.js";
-import { activeSources, cached, cleanQuery, finish, hasKey, matchesQuery, placeFit, rankJobs, searchJobs, SOURCES } from "./jobs.js";
+import { activeSources, cached, cleanQuery, finish, hasKey, matchesQuery, placeFit, placeName, rankJobs, searchJobs, SOURCES } from "./jobs.js";
 import { BOARD_TTL, boardDetail, boardSites, COMPANIES, loadBoard, loadPart, parseBoardId } from "./boards.js";
 import { checkJobUrl, extractJob, looksBlocked, FETCH_LIMITS } from "./extract.js";
 
@@ -248,7 +248,7 @@ async function handleBoardPart({ kind, part }, { query, skills, location, source
     });
     const fit = withPlace(data.jobs.filter((j) => matchesQuery(query, j.title, (j.tags || []).join(" "))), location);
     const jobs = rankJobs([fit], { skills, query }).slice(0, 150);
-    return json({ jobs, failed: [], counts: { [`${kind}:${part}`]: jobs.length }, companies_missing: data.missing, sources });
+    return json({ jobs, failed: [], counts: { [`${kind}:${part}`]: jobs.length }, companies_missing: data.missing, sources, place: placeName(location) });
   } catch (err) {
     const msg = String(err && err.message ? err.message : err);
     console.error("Board part failed", kind, part, msg);
@@ -293,7 +293,7 @@ async function handleJobs(url, env) {
     ];
     if (board) sample.push({ ...base, id: `${board.kind}-mock-${board.part}`, source: board.kind, title: "Python Engineer", company: `${board.kind} Co ${board.part}`, location: "Remote (EMEA)", worldwide: false, workplace: "remote", type: "full-time", level: "", salary: "", posted: now - 3 * 86400000, url: "https://boards.greenhouse.io/example/jobs/1", apply: "https://boards.greenhouse.io/example/jobs/1", tags: [], excerpt: "Company board job (mock mode).", text: "", detail: board.kind === "greenhouse" ? { kind: "greenhouse", board: "stripe", id: "1" } : undefined });
     const pick = withPlace(one ? sample.filter((j) => j.source === (board ? board.kind : one)) : sample, location);
-    return json({ jobs: rankJobs([pick], { skills, query }), failed: [], counts: { [one || "all"]: pick.length }, sources });
+    return json({ jobs: rankJobs([pick], { skills, query }), failed: [], counts: { [one || "all"]: pick.length }, sources, place: placeName(location) });
   }
 
   try {
@@ -304,7 +304,7 @@ async function handleJobs(url, env) {
     }
     // Keep only jobs that suit the typed place: jobs there, and remote jobs open to it.
     const jobs = rankJobs([withPlace(lists.flat(), location)], { skills, query }).slice(0, 150);
-    return json({ jobs, failed: failed.map((f) => f.source), counts, sources });
+    return json({ jobs, failed: failed.map((f) => f.source), counts, sources, place: placeName(location) });
   } catch (err) {
     const msg = String(err && err.message ? err.message : err);
     console.error("Job search error", msg);

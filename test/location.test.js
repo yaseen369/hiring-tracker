@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { placeFit, fitsLocation } from "../src/jobs.js";
+import { placeName, placeFit, fitsLocation } from "../src/jobs.js";
 import worker from "../src/index.js";
 
 const j = (location, workplace = "onsite", worldwide = false) => ({ location, workplace, worldwide });
@@ -70,4 +70,23 @@ test("/api/jobs filters every site by the typed place and marks jobs there or re
   } finally {
     globalThis.fetch = real;
   }
+});
+
+test("remote jobs only for another country are left out", () => {
+  const r = (title, location = "Remote") => ({ title, location, workplace: "remote", worldwide: false });
+  assert.equal(placeFit(r("Software Engineer — Remote — US Only"), "Cairo"), "");
+  assert.equal(placeFit(r("Backend Engineer", "Remote (US-only)"), "Riyadh"), "");
+  assert.equal(placeFit(r("Backend Engineer", "Remote, EU only"), "Cairo"), "");
+  assert.equal(placeFit(r("Backend Engineer", "Remote, EU only"), "Berlin"), "remote");
+  assert.equal(placeFit(r("Software Engineer — Remote — US Only"), "New York"), "remote");
+  assert.equal(placeFit(r("Software Engineer"), "Cairo"), "remote");
+  assert.equal(placeFit(r("Engineer focused on US customers"), "Cairo"), "remote");
+});
+
+test("the typed place in English for other job sites", () => {
+  assert.deepEqual(placeName("القاهرة"), { key: "egypt", country: "Egypt", city: "Cairo" });
+  assert.deepEqual(placeName("Riyadh, Saudi Arabia"), { key: "saudi arabia", country: "Saudi Arabia", city: "Riyadh" });
+  assert.deepEqual(placeName("الامارات"), { key: "uae", country: "United Arab Emirates", city: "" });
+  assert.equal(placeName("Lisbon"), null);
+  assert.equal(placeName(""), null);
 });
