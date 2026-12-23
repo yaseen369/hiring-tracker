@@ -1424,7 +1424,7 @@ function renderJobs() {
     const failedNames = [...new Set(lastFailed.map(sourceName))];
     const nHere = lastQuery.loc ? jobs.filter((j) => j.place !== "remote").length : 0;
     const place = "\u2068" + lastQuery.loc + "\u2069";
-    const placePart = lastQuery.loc && nHere ? ` (${nHere} ${t("inPlaceN")} ${place}, ${jobs.length - nHere} ${t("remoteOpenN")})` : "";
+    const placePart = lastQuery.loc && nHere ? ` (${nHere} ${t("inPlaceN")} ${place}` + (jobs.length > nHere ? `, ${jobs.length - nHere} ${t("remoteOpenN")})` : ")") : "";
     const nonePart = lastQuery.loc && !nHere ? " · " + t("noneInPlace").replaceAll("{p}", place) : "";
     info.textContent = `${jobs.length} ${t("found")}` + placePart + (sites > 1 ? ` · ${t("fromSites")} ${sites} ${t("sitesWord")}` : "") + (jobs.length < lastJobs.length ? ` (${lastJobs.length - jobs.length} ${t("hiddenByFilters")})` : "") + (failedNames.length ? ` · ${t("someFailed")}: ${failedNames.join(", ")}` : "") + nonePart;
   }
