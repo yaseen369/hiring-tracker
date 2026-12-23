@@ -6,8 +6,8 @@
 
 🔗 **Live app:** https://hiring-tracker.yaseen369.workers.dev
 
-![Hiring Tracker in English](docs/screenshot-en.png)
-![Hiring Tracker in Arabic](docs/screenshot-ar.png)
+![Hiring Tracker home page in English](docs/screenshot-en.png)
+![A cover letter written in Arabic, right to left](docs/screenshot-ar.png)
 
 ## Features
 
