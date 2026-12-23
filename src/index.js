@@ -345,7 +345,7 @@ async function handleFetchJob(request, env) {
         redirect: "manual",
         signal: controller.signal,
         headers: {
-          "user-agent": "Mozilla/5.0 (compatible; JobHelper/1.0; +https://github.com/yaseen369/hiring-tracker)",
+          "user-agent": "Mozilla/5.0 (compatible; HiringTracker/1.0; +https://github.com/yaseen369/hiring-tracker)",
           accept: "text/html,application/xhtml+xml",
           "accept-language": "en,ar;q=0.8",
         },

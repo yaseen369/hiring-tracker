@@ -1,4 +1,4 @@
-// Job Helper front end. Plain JavaScript, no build step.
+// Hiring Tracker front end. Plain JavaScript, no build step.
 // Flow: landing (first visit) -> 1. CV -> 2. Job -> 3. Results.
 
 const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.min.mjs";
@@ -11,7 +11,7 @@ const DEMO = Boolean(window.JH_DEMO); // preview build: answers come from built-
 /* ------------------------------------------------------------------ */
 const T = {
   en: {
-    appName: "Job Helper",
+    appName: "Hiring Tracker",
     heroTitle: "Find a job and apply with a letter written for it",
     heroText: "Add your CV once. Search thousands of jobs from many sites, then get a tailored cover letter, stronger CV points and a skills check in English or Arabic.",
     startBtn: "Get started, it's free",
@@ -115,7 +115,7 @@ const T = {
     matchYou: "match with your skills", jdMissing: "Not in your CV", applyOn: "Apply on site", applyBtn: "Apply", applyJob: "Apply for this job", applyAt: "Opens", aboutJob: "About the job", similar: "Similar jobs",
   },
   ar: {
-    appName: "مساعد الوظائف",
+    appName: "متتبع التوظيف",
     heroTitle: "اعثر على وظيفة وقدّم بخطاب مكتوب لها",
     heroText: "أضف سيرتك الذاتية مرة واحدة، وابحث في آلاف الوظائف من مواقع كثيرة، ثم احصل على خطاب تقديم مناسب ونقاط أقوى لسيرتك ومقارنة للمهارات بالعربية أو الإنجليزية.",
     startBtn: "ابدأ مجاناً",

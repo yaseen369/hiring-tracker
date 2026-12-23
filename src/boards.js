@@ -186,7 +186,7 @@ export function fromWorkable([account, company], j) {
 
 /* ---------- Fetching ---------- */
 
-const UA = "JobHelper/1.0 (+https://github.com/yaseen369/hiring-tracker)";
+const UA = "HiringTracker/1.0 (+https://github.com/yaseen369/hiring-tracker)";
 
 async function getJson(url) {
   const res = await fetch(url, { headers: { accept: "application/json", "user-agent": UA }, signal: AbortSignal.timeout(9000) });

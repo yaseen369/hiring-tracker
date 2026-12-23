@@ -508,7 +508,7 @@ async function cachedFeed(cache, key, ttl, url) {
 async function getJson(url, init = {}) {
   const res = await fetch(url, {
     ...init,
-    headers: { accept: "application/json", "user-agent": "JobHelper/1.0 (+https://github.com/yaseen369/hiring-tracker)", ...(init.headers || {}) },
+    headers: { accept: "application/json", "user-agent": "HiringTracker/1.0 (+https://github.com/yaseen369/hiring-tracker)", ...(init.headers || {}) },
     signal: AbortSignal.timeout(9000),
   });
   if (!res.ok) throw new Error(`${new URL(url).hostname} answered ${res.status}`);

@@ -1,4 +1,4 @@
-# 📝 Job Helper · مساعد الوظائف
+# 📝 Hiring Tracker · متتبع التوظيف
 
 **Find jobs from six job sites and about 190 company career pages, ranked against your CV. Then get a tailored cover letter, stronger CV points and a skills match, in English or Arabic.**
 
@@ -7,7 +7,7 @@
 🔗 **Live app:** https://hiring-tracker.yaseen369.workers.dev
 
 <!-- Screenshots: save them as docs/screenshot-en.png and docs/screenshot-ar.png, then remove this comment line and the one below.
-![Job Helper in English](docs/screenshot-en.png) ![Job Helper in Arabic](docs/screenshot-ar.png)
+![Hiring Tracker in English](docs/screenshot-en.png) ![Hiring Tracker in Arabic](docs/screenshot-ar.png)
 -->
 
 ## Features
