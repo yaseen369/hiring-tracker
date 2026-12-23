@@ -101,11 +101,11 @@ export function firstLink(html, skipHost = "") {
   const src = decodeEntities(String(html || ""));
   const hrefs = [...src.matchAll(/href\s*=\s*["']([^"']+)["']/gi)].map((m) => m[1]);
   const bare = [...src.replace(/<[^>]*>/g, " ").matchAll(/https?:\/\/[^\s<>"')\]]+/gi)].map((m) => m[0].replace(/[.,;:!?]+$/, ""));
-  for (const u of [...hrefs, ...bare]) {
-    const ok = safeLink(u);
-    if (ok && !(skipHost && new URL(ok).hostname.endsWith(skipHost))) return ok;
-  }
-  return "";
+  // Skip links that are clearly not where you apply (videos, social posts, code hosts).
+  const NOT_APPLY = /(^|\.)(youtube\.com|youtu\.be|vimeo\.com|twitter\.com|x\.com|facebook\.com|instagram\.com|tiktok\.com|github\.com|medium\.com|loom\.com)$/i;
+  const JOBBY = /career|jobs?\b|apply|hiring|join|greenhouse|lever\.co|ashbyhq|workable|recruitee|teamtailor|bamboohr|wellfound|forms?\b/i;
+  const links = [...hrefs, ...bare].map(safeLink).filter((u) => u && !(skipHost && new URL(u).hostname.endsWith(skipHost)) && !NOT_APPLY.test(new URL(u).hostname));
+  return links.find((u) => JOBBY.test(u)) || links[0] || "";
 }
 
 /**
@@ -242,7 +242,9 @@ export function fromRemoteOK(job) {
 }
 
 export function fromArbeitnow(job) {
-  const text = htmlToText(job.description || "");
+  // Some Arbeitnow posts carry their HTML escaped twice, so tags survive one pass.
+  let text = htmlToText(job.description || "");
+  if (/<\/?(p|h\d|strong|ul|li|br|div|span)\b/i.test(text)) text = htmlToText(text);
   const types = Array.isArray(job.job_types) ? job.job_types.join(" ") : "";
   const remote = Boolean(job.remote);
   return finish({

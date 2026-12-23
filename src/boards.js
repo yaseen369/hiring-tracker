@@ -97,7 +97,7 @@ const typeFrom = (s) => {
 const workplaceFrom = (...hints) => {
   const h = hints.join(" ").toLowerCase();
   if (/hybrid/.test(h)) return "hybrid";
-  if (/remote|anywhere|worldwide/.test(h)) return "remote";
+  if (/remote|anywhere|worldwide|home[\s-]?based|work from home|distributed/.test(h)) return "remote";
   return "onsite";
 };
 
@@ -214,7 +214,10 @@ export async function loadBoard(kind, entry) {
 /** Every job of one part's companies, plus which companies didn't answer. */
 export async function loadPart(kind, part) {
   const list = COMPANIES[kind].slice(part * PART_SIZE[kind], (part + 1) * PART_SIZE[kind]);
-  const settled = await Promise.allSettled(list.map((entry) => loadBoard(kind, entry)));
+  // Workable answers "too many requests" when asked about several accounts at once, so ask it one at a time.
+  const settled = kind === "workable"
+    ? await list.reduce(async (acc, entry) => [...(await acc), await loadBoard(kind, entry).then((value) => ({ status: "fulfilled", value }), (reason) => ({ status: "rejected", reason }))], Promise.resolve([]))
+    : await Promise.allSettled(list.map((entry) => loadBoard(kind, entry)));
   const jobs = [];
   const missing = [];
   settled.forEach((r, i) => {

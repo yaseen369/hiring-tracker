@@ -231,3 +231,28 @@ test("keyed services only switch on with their keys", () => {
   assert.ok(activeSources({ JSEARCH_KEY: "k" }).includes("jsearch"));
   assert.ok(!activeSources({}).some((id) => SOURCES[id].board));
 });
+
+test("live fixes: HN skips video links, Arbeitnow double-escaped HTML, home-based counts as remote", async () => {
+  const { fromHN, fromArbeitnow } = await import("../src/jobs.js");
+  const hn = fromHN({ objectID: "9", parent_id: 1, created_at_i: 1797750000, comment_text: 'Evaboot | Agentic Python Engineer | REMOTE worldwide<p>Demo: <a href="https:&#x2F;&#x2F;www.youtube.com&#x2F;watch?v=abc">video</a> Apply: <a href="https:&#x2F;&#x2F;evaboot.example&#x2F;careers">careers</a>' });
+  assert.equal(hn.apply, "https://evaboot.example/careers");
+  const onlyVideo = fromHN({ objectID: "10", parent_id: 1, comment_text: 'X | Dev | Remote<p><a href="https:&#x2F;&#x2F;youtu.be&#x2F;abc">demo</a>' });
+  assert.equal(onlyVideo.apply, "https://news.ycombinator.com/item?id=10");
+  const arb = fromArbeitnow({ slug: "x", title: "Python Backend Engineer", company_name: "Picnic", description: "&lt;h2&gt;&lt;strong&gt;In a nutshell&amp;nbsp;&lt;/strong&gt;&lt;/h2&gt; &lt;p&gt;As a Python engineer&lt;/p&gt;", url: "https://www.arbeitnow.com/jobs/x", location: "Amsterdam" });
+  assert.ok(!/[<>]/.test(arb.text) && /In a nutshell/.test(arb.text) && /As a Python engineer/.test(arb.text), arb.text);
+  const gh = fromGreenhouse(["canonical", "Canonical"], { id: 1, title: "Python Engineer", location: { name: "Home based - EMEA" }, absolute_url: "https://boards.greenhouse.io/canonical/jobs/1" });
+  assert.equal(gh.workplace, "remote");
+});
+
+test("Workable accounts are asked one at a time", async () => {
+  const real = globalThis.fetch;
+  let inflight = 0, max = 0;
+  globalThis.fetch = async () => { inflight++; max = Math.max(max, inflight); await new Promise((r) => setTimeout(r, 5)); inflight--; return Response.json({ name: "X", jobs: [workableJob] }); };
+  try {
+    const { jobs } = await loadPart("workable", 0);
+    assert.equal(max, 1);
+    assert.equal(jobs.length, PART_SIZE.workable);
+  } finally {
+    globalThis.fetch = real;
+  }
+});
