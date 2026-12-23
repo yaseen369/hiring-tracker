@@ -105,7 +105,7 @@ const T = {
     findLabel: "Job title or keywords", findPh: "Job title or keywords, e.g. Python developer", search: "Search",
     suggest: "Suggest from my CV", suggesting: "Reading your CV…", worldwideOnly: "Worldwide only",
     searching: "Searching job boards…", jobsFrom: "Jobs from", found: "jobs found, best matches first", fromSites: "from", sitesWord: "sites", alsoOn: "Search the same on:", loadingText: "Loading the full job text…", textFailed: "Couldn't load the full text here. Open the job page to read it.", companySites: "company career pages",
-    noJobs: "No jobs found. Try a shorter title, like \"Python\" or \"Frontend\".", jobsFailed: "The job sites didn't answer. Please try again in a minute.",
+    noJobs: "No jobs found. Try a shorter title, like \"Python\" or \"Frontend\".", noJobsHere: "No jobs found for this place on these sites. Try a nearby city, the country, or the job sites below.", inPlaceN: "in", remoteOpenN: "remote and open to you there", jobsFailed: "The job sites didn't answer. Please try again in a minute.",
     oneFailed: "One job site didn't answer, so these results may be incomplete.",
     writeApp: "Write application", saveJob: "Save", savedJob: "Saved", viewJob: "View job", via: "via",
     needCv: "Add your CV first, then I can suggest job titles.", match: "match", worldwide: "Worldwide",
@@ -211,7 +211,7 @@ const T = {
     findLabel: "المسمى الوظيفي أو كلمات مفتاحية", findPh: "المسمى الوظيفي أو كلمات، مثل Python developer", search: "بحث",
     suggest: "اقترح من سيرتي", suggesting: "نقرأ سيرتك…", worldwideOnly: "من أي دولة فقط",
     searching: "نبحث في مواقع الوظائف…", jobsFrom: "الوظائف من", found: "وظيفة، الأنسب أولاً", fromSites: "من", sitesWord: "مواقع", alsoOn: "ابحث عن نفس الوظيفة في:", loadingText: "نحمّل نص الوظيفة كاملاً…", textFailed: "تعذّر تحميل النص كاملاً هنا. افتح صفحة الوظيفة لقراءته.", companySites: "صفحات توظيف الشركات",
-    noJobs: "لم نجد وظائف. جرّب مسمى أقصر مثل Python أو Frontend.", jobsFailed: "لم تستجب مواقع الوظائف. حاول بعد دقيقة.",
+    noJobs: "لم نجد وظائف. جرّب مسمى أقصر مثل Python أو Frontend.", noJobsHere: "لم نجد وظائف لهذا المكان في هذه المواقع. جرّب مدينة قريبة أو اسم الدولة أو مواقع الوظائف بالأسفل.", inPlaceN: "في", remoteOpenN: "عن بُعد ومتاحة لك من هناك", jobsFailed: "لم تستجب مواقع الوظائف. حاول بعد دقيقة.",
     oneFailed: "أحد مواقع الوظائف لم يستجب، لذلك قد تكون النتائج ناقصة.",
     writeApp: "اكتب طلب التقديم", saveJob: "حفظ", savedJob: "محفوظة", viewJob: "عرض الوظيفة", via: "عبر",
     needCv: "أضف سيرتك أولاً لأقترح عليك مسميات وظيفية.", match: "تطابق", worldwide: "من أي مكان",
@@ -1196,6 +1196,14 @@ $("suggestBtn").addEventListener("click", async () => {
 });
 
 $("findForm").addEventListener("submit", (e) => { e.preventDefault(); findJobs(); });
+// A changed place needs a new search (the job sites are asked per place), so run it as soon as
+// the box loses focus, instead of leaving results for the old place on screen.
+$("findLoc").addEventListener("change", () => {
+  // Wait a moment: pressing Enter also submits the form, which already starts the search.
+  setTimeout(() => {
+    if (lastQuery.q && $("findLoc").value.trim() !== lastQuery.loc && $("findQ").value.trim().length >= 2) findJobs();
+  }, 0);
+});
 
 /* Filters (applied in the browser, so changing them is instant and costs nothing) */
 function readFilters() {
@@ -1232,8 +1240,10 @@ function applyFilters(jobs) {
     (!f.fLevel || j.level === f.fLevel) &&
     (!f.fWhere || j.worldwide) &&
     (!f.fSalary || Boolean(j.salary)));
-  if (f.fSort === "date") out.sort((a, b) => (b.posted || 0) - (a.posted || 0));
-  else out.sort((a, b) => b.match - a.match || (b.posted || 0) - (a.posted || 0));
+  // With a place typed, jobs in that place come before remote ones, then by match or date.
+  const here = (j) => (j.place === "remote" ? 1 : 0);
+  if (f.fSort === "date") out.sort((a, b) => here(a) - here(b) || (b.posted || 0) - (a.posted || 0));
+  else out.sort((a, b) => here(a) - here(b) || b.match - a.match || (b.posted || 0) - (a.posted || 0));
   return out;
 }
 
@@ -1401,12 +1411,14 @@ function renderJobs() {
   const jobs = applyFilters(lastJobs);
   const info = $("findInfo");
   info.hidden = false;
-  if (!lastJobs.length) info.textContent = t("noJobs");
+  if (!lastJobs.length) info.textContent = t(lastQuery.loc ? "noJobsHere" : "noJobs");
   else if (!jobs.length) info.textContent = t("noMatchFilters");
   else {
     const sites = new Set(lastJobs.map((j) => j.source)).size;
     const failedNames = [...new Set(lastFailed.map(sourceName))];
-    info.textContent = `${jobs.length} ${t("found")}` + (sites > 1 ? ` · ${t("fromSites")} ${sites} ${t("sitesWord")}` : "") + (jobs.length < lastJobs.length ? ` (${lastJobs.length - jobs.length} ${t("hiddenByFilters")})` : "") + (failedNames.length ? ` · ${t("someFailed")}: ${failedNames.join(", ")}` : "");
+    const nHere = lastQuery.loc ? jobs.filter((j) => j.place !== "remote").length : 0;
+    const placePart = lastQuery.loc ? ` (${nHere} ${t("inPlaceN")} ${lastQuery.loc}, ${jobs.length - nHere} ${t("remoteOpenN")})` : "";
+    info.textContent = `${jobs.length} ${t("found")}` + placePart + (sites > 1 ? ` · ${t("fromSites")} ${sites} ${t("sitesWord")}` : "") + (jobs.length < lastJobs.length ? ` (${lastJobs.length - jobs.length} ${t("hiddenByFilters")})` : "") + (failedNames.length ? ` · ${t("someFailed")}: ${failedNames.join(", ")}` : "");
   }
   renderElsewhere();
   const savedUrls = new Set(apps.map((a) => a.url).filter(Boolean));

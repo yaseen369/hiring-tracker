@@ -1,6 +1,6 @@
 // Cloudflare Worker: serves the API. Static files in ./public are served automatically.
 import { MODEL, MODELS, EXTRAS, LIMITS, validateInput, buildMessages, buildExtraMessages, buildProfileMessages, parseProfile, cleanExtra, extractText, parseAnswer } from "./prompt.js";
-import { activeSources, cached, cleanQuery, finish, fitsLocation, hasKey, matchesQuery, rankJobs, searchJobs, SOURCES } from "./jobs.js";
+import { activeSources, cached, cleanQuery, finish, hasKey, matchesQuery, placeFit, rankJobs, searchJobs, SOURCES } from "./jobs.js";
 import { BOARD_TTL, boardDetail, boardSites, COMPANIES, loadBoard, loadPart, parseBoardId } from "./boards.js";
 import { checkJobUrl, extractJob, looksBlocked, FETCH_LIMITS } from "./extract.js";
 
@@ -233,6 +233,12 @@ function siteList(env) {
 }
 
 /** One part of the company boards: every company's list is cached for 12 hours, then filtered for this search. */
+/** Drops jobs that don't suit the place and marks the rest "here" (in the place) or "remote". */
+function withPlace(jobs, location) {
+  if (!location) return jobs;
+  return jobs.map((j) => ({ ...j, place: placeFit(j, location) })).filter((j) => j.place);
+}
+
 async function handleBoardPart({ kind, part }, { query, skills, location, sources }) {
   const cache = globalThis.caches ? caches.default : null;
   try {
@@ -240,7 +246,7 @@ async function handleBoardPart({ kind, part }, { query, skills, location, source
       const { jobs, missing } = await loadPart(kind, part);
       return { jobs: jobs.map((j) => finish({ level: "", salary: "", excerpt: "", ...j, text: j.text || "" })), missing };
     });
-    const fit = data.jobs.filter((j) => matchesQuery(query, j.title, (j.tags || []).join(" ")) && fitsLocation(j, location));
+    const fit = withPlace(data.jobs.filter((j) => matchesQuery(query, j.title, (j.tags || []).join(" "))), location);
     const jobs = rankJobs([fit], { skills, query }).slice(0, 150);
     return json({ jobs, failed: [], counts: { [`${kind}:${part}`]: jobs.length }, companies_missing: data.missing, sources });
   } catch (err) {
@@ -286,7 +292,7 @@ async function handleJobs(url, env) {
       { ...base, id: "jobicy-3", source: "jobicy", title: "Python Developer (Contract)", company: "Gamma", location: "Anywhere", worldwide: true, workplace: "remote", type: "contract", level: "", salary: "", posted: now - 2 * 86400000, url: "https://jobicy.com/jobs/3", apply: "https://jobicy.com/jobs/3", excerpt: "Short contract building Python scripts. (Sample job from mock mode.)", text: "Python Developer contract at Gamma. Python, Flask. (Sample job from mock mode.)" },
     ];
     if (board) sample.push({ ...base, id: `${board.kind}-mock-${board.part}`, source: board.kind, title: "Python Engineer", company: `${board.kind} Co ${board.part}`, location: "Remote (EMEA)", worldwide: false, workplace: "remote", type: "full-time", level: "", salary: "", posted: now - 3 * 86400000, url: "https://boards.greenhouse.io/example/jobs/1", apply: "https://boards.greenhouse.io/example/jobs/1", tags: [], excerpt: "Company board job (mock mode).", text: "", detail: board.kind === "greenhouse" ? { kind: "greenhouse", board: "stripe", id: "1" } : undefined });
-    const pick = one ? sample.filter((j) => j.source === (board ? board.kind : one)) : sample;
+    const pick = withPlace(one ? sample.filter((j) => j.source === (board ? board.kind : one)) : sample, location);
     return json({ jobs: rankJobs([pick], { skills, query }), failed: [], counts: { [one || "all"]: pick.length }, sources });
   }
 
@@ -296,7 +302,8 @@ async function handleJobs(url, env) {
     if (!lists.length) {
       return json({ code: "jobs_failed", error: "The job sites didn't answer. Please try again in a minute.", detail: failed.map((f) => `${f.source}: ${f.error}`).join(" | "), sources }, 502);
     }
-    const jobs = rankJobs(lists, { skills, query }).slice(0, 150);
+    // Keep only jobs that suit the typed place: jobs there, and remote jobs open to it.
+    const jobs = rankJobs([withPlace(lists.flat(), location)], { skills, query }).slice(0, 150);
     return json({ jobs, failed: failed.map((f) => f.source), counts, sources });
   } catch (err) {
     const msg = String(err && err.message ? err.message : err);

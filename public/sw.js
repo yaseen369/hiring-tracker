@@ -1,6 +1,6 @@
 // Service worker: lets the app install on phones and open offline.
 // Pages and files: network first, cached copy when offline. The API is never cached.
-const CACHE = "hiring-tracker-v20";
+const CACHE = "hiring-tracker-v21";
 const SHELL = ["/", "/index.html", "/styles.css", "/app.js", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", (event) => {
