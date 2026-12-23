@@ -1149,6 +1149,7 @@ function renderTitleChips(titles) {
   const box = $("titleChips");
   const label = document.createElement("span");
   label.className = "hint";
+  label.dataset.t = "pickTitle"; // re-translated when the language changes
   label.textContent = t("pickTitle");
   box.replaceChildren(label, ...titles.map((title) => {
     const b = document.createElement("button");
@@ -1576,6 +1577,7 @@ function renderSavedSearches() {
   box.hidden = list.length === 0;
   const label = document.createElement("span");
   label.className = "hint";
+  label.dataset.t = "savedSearches";
   label.textContent = t("savedSearches");
   box.replaceChildren(label, ...list.map((s) => {
     const wrap = document.createElement("span");
