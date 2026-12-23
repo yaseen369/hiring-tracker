@@ -354,8 +354,8 @@ html[lang="ar"] .status-select { font-family: var(--ar); }
 .ats { padding: 16px; border-radius: var(--r); border: 1px solid var(--line); margin-bottom: 22px; }
 .ats-top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .ats-top b { font: 700 1.6rem var(--head); color: var(--blue); }
-.bar { height: 10px; border-radius: 99px; background: var(--zone); overflow: hidden; margin: 10px 0 4px; }
-.bar i { display: block; height: 100%; width: 0; background: var(--blue); border-radius: 99px; transition: width 0.4s; }
+.meter { height: 10px; border-radius: 99px; background: var(--zone); overflow: hidden; margin: 10px 0 4px; }
+.meter i { display: block; height: 100%; width: 0; background: var(--blue); border-radius: 99px; transition: width 0.4s; }
 .ats h3 { margin-top: 14px; }
 
 .extras { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 10px; }
