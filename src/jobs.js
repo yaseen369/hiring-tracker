@@ -523,11 +523,21 @@ export const LOADERS = {
     const lists = await Promise.all(qs.map((x, i) => getJson(`https://remotive.com/api/remote-jobs?search=${encodeURIComponent(x)}&limit=100`).catch((e) => (i === 0 ? Promise.reject(e) : { jobs: [] }))));
     return lists.flatMap((d) => d.jobs || []).map(fromRemotive);
   },
+  // Himalayas answers 429 to several calls at once, so ask one page at a time and stop at the first refusal.
   himalayas: async (q) => {
-    const calls = [[q, 1], [q, 2], [q, 3]];
+    const calls = [[q, 1], [q, 2]];
     if (coreQuery(q)) calls.push([coreQuery(q), 1]);
-    const pages = await Promise.all(calls.map(([x, p], i) => getJson(`https://himalayas.app/jobs/api/search?q=${encodeURIComponent(x)}&sort=relevant&page=${p}`).catch((e) => (i === 0 ? Promise.reject(e) : { jobs: [] }))));
-    return pages.flatMap((d) => d.jobs || []).map(fromHimalayas);
+    const jobs = [];
+    for (const [i, [x, p]] of calls.entries()) {
+      try {
+        const d = await getJson(`https://himalayas.app/jobs/api/search?q=${encodeURIComponent(x)}&sort=relevant&page=${p}`);
+        jobs.push(...(d.jobs || []));
+      } catch (e) {
+        if (i === 0) throw e;
+        break;
+      }
+    }
+    return jobs.map(fromHimalayas);
   },
   jobicy: async (q) => {
     const qs = [q, coreQuery(q)].filter((x) => x && x.length >= 2);
