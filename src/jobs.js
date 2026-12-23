@@ -633,24 +633,25 @@ export async function searchJobs(query, { cache = null, env = {}, location = "",
 
 // Place names a job's location may use, in English and Arabic. Arabic is written here
 // already normalised (see placeNorm): no hamza on alef, ه for ة, ي for ى.
-const PLACE_ALIASES = {
-  egypt: ["egypt", "cairo", "giza", "alexandria", "new cairo", "6th of october", "mansoura", "eg", "مصر", "القاهره", "الجيزه", "الاسكندريه"],
-  "saudi arabia": ["saudi", "saudi arabia", "ksa", "riyadh", "jeddah", "dammam", "khobar", "السعوديه", "الرياض", "جده", "الدمام", "الخبر"],
-  uae: ["uae", "united arab emirates", "dubai", "abu dhabi", "sharjah", "الامارات", "دبي", "ابوظبي", "ابو ظبي", "الشارقه"],
-  qatar: ["qatar", "doha", "قطر", "الدوحه"],
-  kuwait: ["kuwait", "الكويت"],
-  bahrain: ["bahrain", "manama", "البحرين", "المنامه"],
-  oman: ["oman", "muscat", "سلطنه عمان", "مسقط"],
-  jordan: ["jordan", "amman", "الاردن"],
-  turkey: ["turkey", "turkiye", "türkiye", "istanbul", "ankara", "izmir", "تركيا", "اسطنبول", "انقره"],
-  cyprus: ["cyprus", "nicosia", "lefkosa", "limassol", "قبرص", "نيقوسيا"],
-  sudan: ["sudan", "khartoum", "السودان", "الخرطوم"],
-  germany: ["germany", "deutschland", "berlin", "munich", "münchen", "hamburg", "frankfurt", "cologne", "köln", "stuttgart", "المانيا", "برلين"],
-  "united kingdom": ["united kingdom", "uk", "england", "britain", "london", "manchester", "edinburgh", "بريطانيا", "لندن"],
-  "united states": ["united states", "usa", "us", "new york", "san francisco", "seattle", "austin", "boston", "chicago", "امريكا", "الولايات المتحده"],
-  netherlands: ["netherlands", "holland", "amsterdam", "rotterdam", "utrecht", "the hague", "هولندا", "امستردام"],
-  canada: ["canada", "toronto", "vancouver", "montreal", "ottawa", "كندا", "تورنتو"],
-  france: ["france", "paris", "lyon", "فرنسا", "باريس"],
+// Each country has its own names, then its cities, each city with its other spellings.
+const PLACES = {
+  egypt: { names: ["egypt", "eg", "مصر"], cities: [["cairo", "new cairo", "القاهره"], ["giza", "6th of october", "الجيزه"], ["alexandria", "الاسكندريه"], ["mansoura", "المنصوره"]] },
+  "saudi arabia": { names: ["saudi", "saudi arabia", "ksa", "السعوديه"], cities: [["riyadh", "الرياض"], ["jeddah", "جده"], ["dammam", "الدمام"], ["khobar", "al khobar", "الخبر"]] },
+  uae: { names: ["uae", "united arab emirates", "emirates", "الامارات"], cities: [["dubai", "دبي"], ["abu dhabi", "ابوظبي", "ابو ظبي"], ["sharjah", "الشارقه"]] },
+  qatar: { names: ["qatar", "قطر"], cities: [["doha", "الدوحه"]] },
+  kuwait: { names: ["kuwait", "الكويت"], cities: [] },
+  bahrain: { names: ["bahrain", "البحرين"], cities: [["manama", "المنامه"]] },
+  oman: { names: ["oman", "سلطنه عمان"], cities: [["muscat", "مسقط"]] },
+  jordan: { names: ["jordan", "الاردن"], cities: [["amman"]] },
+  turkey: { names: ["turkey", "turkiye", "türkiye", "تركيا"], cities: [["istanbul", "اسطنبول"], ["ankara", "انقره"], ["izmir", "ازمير"]] },
+  cyprus: { names: ["cyprus", "قبرص"], cities: [["nicosia", "lefkosa", "نيقوسيا"], ["limassol"]] },
+  sudan: { names: ["sudan", "السودان"], cities: [["khartoum", "الخرطوم"]] },
+  germany: { names: ["germany", "deutschland", "المانيا"], cities: [["berlin", "برلين"], ["munich", "münchen", "ميونخ"], ["hamburg"], ["frankfurt"], ["cologne", "köln"], ["stuttgart"]] },
+  "united kingdom": { names: ["united kingdom", "uk", "england", "britain", "بريطانيا"], cities: [["london", "لندن"], ["manchester"], ["edinburgh"]] },
+  "united states": { names: ["united states", "usa", "us", "امريكا", "الولايات المتحده"], cities: [["new york", "nyc", "نيويورك"], ["san francisco", "sf"], ["seattle"], ["austin"], ["boston"], ["chicago"]] },
+  netherlands: { names: ["netherlands", "holland", "هولندا"], cities: [["amsterdam", "امستردام"], ["rotterdam"], ["utrecht"], ["the hague"]] },
+  canada: { names: ["canada", "كندا"], cities: [["toronto", "تورنتو"], ["vancouver"], ["montreal"], ["ottawa"]] },
+  france: { names: ["france", "فرنسا"], cities: [["paris", "باريس"], ["lyon"]] },
 };
 const MENA = ["mena", "middle east", "emea"];
 const GULF = [...MENA, "gcc", "gulf"];
@@ -658,9 +659,10 @@ const EUROPE = ["europe", "eu", "emea", "european union"];
 const REGIONS = {
   egypt: [...MENA, "africa"], "saudi arabia": GULF, uae: GULF, qatar: GULF, kuwait: GULF, bahrain: GULF, oman: GULF,
   jordan: MENA, turkey: ["emea", "europe"], cyprus: EUROPE, sudan: [...MENA, "africa"],
-  germany: EUROPE, "united kingdom": ["europe", "emea", "uk"], netherlands: EUROPE, france: EUROPE,
-  "united states": ["americas", "north america", "us", "usa"], canada: ["americas", "north america"],
+  germany: EUROPE, "united kingdom": ["europe", "emea"], netherlands: EUROPE, france: EUROPE,
+  "united states": ["americas", "north america"], canada: ["americas", "north america"],
 };
+const hasAny = (padded, names) => names.some((n) => padded.includes(" " + n + " "));
 /** Lower case, no punctuation, and Arabic letters written one way, so "القاهرة" and "القاهره" match. */
 export const placeNorm = (s) => String(s || "").toLowerCase()
   .replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي")
@@ -677,12 +679,29 @@ export function placeFit(job, location) {
   if (!want) return "here";
   const isRemote = job.workplace === "remote" || /remote/i.test(job.location || "");
   if (REMOTE_WORDS.some((w) => want === w)) return isRemote ? "remote" : "";
-  const padded = " " + want + " ";
-  const key = Object.keys(PLACE_ALIASES).find((k) => PLACE_ALIASES[k].some((a) => padded.includes(" " + a + " ")));
-  const names = key ? PLACE_ALIASES[key] : want.split(" ").filter((w) => w.length > 2);
+  const typed = " " + want + " ";
   const loc = " " + placeNorm(job.location || "") + " ";
-  if (names.some((n) => loc.includes(" " + n + " "))) return "here";
-  if (!isRemote) return "";
+  // Which country, and which city of it, was typed?
+  let key = null, city = null;
+  for (const [k, p] of Object.entries(PLACES)) {
+    const c = p.cities.find((names) => hasAny(typed, names));
+    if (c) { key = k; city = c; break; }
+    if (!key && hasAny(typed, p.names)) key = k;
+  }
+  if (city) {
+    // A city: jobs in that city. Elsewhere in the country only when the job is remote.
+    if (hasAny(loc, city)) return "here";
+    if (!isRemote) return "";
+    if (hasAny(loc, PLACES[key].names)) return "remote";
+  } else if (key) {
+    // A country: jobs anywhere in it.
+    if (hasAny(loc, PLACES[key].names) || PLACES[key].cities.some((c) => hasAny(loc, c))) return "here";
+    if (!isRemote) return "";
+  } else {
+    // A place not on the list: match its words.
+    if (hasAny(loc, want.split(" ").filter((w) => w.length > 2))) return "here";
+    if (!isRemote) return "";
+  }
   if (job.worldwide || /anywhere|worldwide|global|international/.test(loc)) return "remote";
   if (key && REGIONS[key].some((r) => loc.includes(" " + r + " "))) return "remote";
   // "Remote" with no place named.

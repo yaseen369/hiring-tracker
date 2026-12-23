@@ -16,6 +16,14 @@ test("a typed city matches jobs there, in English or Arabic", () => {
   assert.equal(placeFit(j("Amsterdam"), "Cairo"), "");
   assert.equal(placeFit(j("New York, NY"), "Riyadh"), "");
   assert.equal(placeFit(j("Lisbon"), "Lisbon"), "here"); // a place not on the list still matches by name
+  // A city means that city: an office in another city of the same country is left out,
+  // a remote job in that country stays as remote.
+  assert.equal(placeFit(j("Munich, Germany"), "Berlin"), "");
+  assert.equal(placeFit(j("Berlin, Germany"), "برلين"), "here");
+  assert.equal(placeFit(j("Remote Germany", "remote"), "Berlin"), "remote");
+  assert.equal(placeFit(j("Alexandria, Egypt"), "Cairo"), "");
+  assert.equal(placeFit(j("Alexandria, Egypt"), "Egypt"), "here");
+  assert.equal(placeFit(j("New Cairo"), "Cairo"), "here");
 });
 
 test("remote jobs count only when they're open to that place", () => {
