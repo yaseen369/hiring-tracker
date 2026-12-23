@@ -6,9 +6,8 @@
 
 🔗 **Live app:** https://hiring-tracker.yaseen369.workers.dev
 
-<!-- Screenshots: save them as docs/screenshot-en.png and docs/screenshot-ar.png, then remove this comment line and the one below.
-![Hiring Tracker in English](docs/screenshot-en.png) ![Hiring Tracker in Arabic](docs/screenshot-ar.png)
--->
+![Hiring Tracker in English](docs/screenshot-en.png)
+![Hiring Tracker in Arabic](docs/screenshot-ar.png)
 
 ## Features
 
