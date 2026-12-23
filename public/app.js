@@ -1,5 +1,5 @@
 // Hiring Tracker front end. Plain JavaScript, no build step.
-// Flow: landing (first visit) -> 1. CV -> 2. Job -> 3. Results.
+// Flow: landing (every visit) -> 1. CV -> 2. Job -> 3. Results.
 
 const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.min.mjs";
 const PDFJS_WORKER = "https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.worker.min.mjs";
@@ -1943,6 +1943,5 @@ updateCount();
 setSeg("outLang", state.outLang);
 setSeg("tone", state.tone);
 applyLang();
-if (hasCv()) showChoose();
-else if (store.get("seen", false)) go(1);
-else showLanding();
+// Always open on the home page. A saved CV and applications stay; Get started picks up from them.
+showLanding();
