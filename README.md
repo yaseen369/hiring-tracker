@@ -1,6 +1,6 @@
 # 📝 Hiring Tracker · متتبع التوظيف
 
-**Find jobs from six job sites and about 190 company career pages, ranked against your CV. Then get a tailored cover letter, stronger CV points and a skills match, in English or Arabic.**
+**Find jobs from nine job sites and about 190 company career pages, ranked against your CV. Then get a tailored cover letter, stronger CV points and a skills match, in English or Arabic.**
 
 ابحث عن وظائف من ستة مواقع ونحو 190 صفحة توظيف لشركات، مرتبة حسب سيرتك الذاتية، ثم احصل على خطاب تقديم مناسب ونقاط أقوى لسيرتك ومقارنة للمهارات، بالعربية أو الإنجليزية.
 
@@ -13,7 +13,7 @@
 
 **Find**
 - **Find jobs:** search by job title (and optionally a country or city), or let the AI suggest titles from your CV. One search asks:
-  - six open job sites: [Remotive](https://remotive.com), [Himalayas](https://himalayas.app), [Jobicy](https://jobicy.com), [Remote OK](https://remoteok.com), [Arbeitnow](https://www.arbeitnow.com) and the last two [Hacker News "Who is hiring?"](https://news.ycombinator.com/submitted?id=whoishiring) threads;
+  - nine open job sites: [Remotive](https://remotive.com), [Himalayas](https://himalayas.app), [Jobicy](https://jobicy.com), [Remote OK](https://remoteok.com), [Arbeitnow](https://www.arbeitnow.com), [Working Nomads](https://www.workingnomads.com), [Remote First Jobs](https://remotefirstjobs.com), the last two [Hacker News "Who is hiring?"](https://news.ycombinator.com/submitted?id=whoishiring) threads, and [SmartRecruiters](https://www.smartrecruiters.com) pages of Delivery Hero (talabat) and Bosch, which hire in Egypt and the Gulf;
   - the career pages of about 190 companies through the open job-board APIs of [Greenhouse](https://developers.greenhouse.io/job-board.html), [Lever](https://github.com/lever/postings-api), [Ashby](https://developers.ashbyhq.com/docs/public-job-posting-api) and Workable (the list is in `src/boards.js`; add or remove companies freely);
   - [Jooble](https://jooble.org), [Adzuna](https://www.adzuna.co.uk) and Google for Jobs (through [JSearch](https://www.openwebninja.com/api/jsearch), which includes LinkedIn, Indeed and Glassdoor listings) when you add their free keys (see below).
 

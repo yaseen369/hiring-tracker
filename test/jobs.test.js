@@ -83,7 +83,7 @@ test("normalises Jobicy and Jooble jobs and classifies them", () => {
   assert.equal(levelOf("Senior Engineer"), "senior");
   assert.equal(levelOf("Software Engineer"), "");
   assert.equal(jobTypeOf("part_time"), "part-time");
-  assert.deepEqual(activeSources({}), ["remotive", "himalayas", "jobicy", "remoteok", "arbeitnow", "hn"]);
+  assert.deepEqual(activeSources({}), ["remotive", "himalayas", "jobicy", "remoteok", "arbeitnow", "hn", "workingnomads", "remotefirst", "smartrecruiters"]);
   assert.deepEqual(activeSources({ JOOBLE_KEY: "k" }).slice(-1), ["jooble"]);
 });
 
@@ -126,6 +126,9 @@ function fakeFetch(failHost) {
     if (url.includes("api.lever.co")) return new Response(JSON.stringify([{ id: "l1", text: "Data Engineer", hostedUrl: "https://jobs.lever.co/x/l1", applyUrl: "https://jobs.lever.co/x/l1/apply", categories: { location: "Remote" }, createdAt: 1797700000000 }]));
     if (url.includes("api.ashbyhq.com")) return new Response(JSON.stringify({ jobs: [{ id: "a1", title: "Frontend Engineer", jobUrl: "https://jobs.ashbyhq.com/x/a1", applyUrl: "https://jobs.ashbyhq.com/x/a1/application", isRemote: true, workplaceType: "Remote", isListed: true, publishedAt: "2026-12-19T00:00:00Z" }] }));
     if (url.includes("apply.workable.com")) return new Response(JSON.stringify({ name: "X", jobs: [{ title: "QA Engineer", shortcode: "ABC123", url: "https://apply.workable.com/x/j/ABC123/", telecommuting: true, published_on: "2026-12-18" }] }));
+    if (url.includes("workingnomads.com")) return new Response(JSON.stringify([{ url: "https://www.workingnomads.com/job/go/7/", title: "Python Developer", company_name: "W", tags: "python", location: "Anywhere", pub_date: "2026-12-20T00:00:00Z", description: "" }]));
+    if (url.includes("remotefirstjobs.com")) return new Response(JSON.stringify({ jobs: url.includes("page=0") ? [{ id: "r1", url: "https://remotefirstjobs.com/companies/r/jobs/r1", company_name: "R", title: "Python Engineer", locations: [], published_at: "2026-12-20T00:00:00" }] : [] }));
+    if (url.includes("api.smartrecruiters.com")) return new Response(JSON.stringify({ content: url.includes("DeliveryHero") ? [{ id: "s1", name: "Python Engineer", company: { identifier: "DeliveryHero", name: "Delivery Hero" }, location: { fullLocation: "Dubai, United Arab Emirates" }, releasedDate: "2026-12-20T00:00:00Z" }] : [] }));
     throw new Error("unexpected " + url);
   };
   fn.calls = calls;
@@ -140,10 +143,10 @@ test("searchJobs queries every source, caches, and keeps going when one fails", 
   const cache = { match: async (req) => store.get(req.url)?.clone(), put: async (req, res) => { store.set(req.url, res); } };
   try {
     const first = await searchJobs("python", { cache });
-    assert.equal(first.lists.length, 5);
+    assert.equal(first.lists.length, 8);
     assert.deepEqual(first.failed.map((x) => x.source), ["himalayas"]);
     assert.match(first.failed[0].error, /503/);
-    assert.deepEqual(first.counts, { remotive: 1, jobicy: 1, remoteok: 1, arbeitnow: 1, hn: 1 });
+    assert.deepEqual(first.counts, { remotive: 1, jobicy: 1, remoteok: 1, arbeitnow: 1, hn: 1, workingnomads: 1, remotefirst: 1, smartrecruiters: 1 });
     const before = f.calls.length;
     await searchJobs("python", { cache });
     assert.ok(f.calls.slice(before).every((u) => u.includes("himalayas.app"))); // cached sources not fetched again
@@ -162,7 +165,7 @@ test("diag checks every AI model and every job site", async () => {
     const res = await worker.fetch(new Request("https://app.test/api/diag"), env);
     const d = await res.json();
     assert.equal(d.models.length, 3);
-    assert.deepEqual(d.job_sites.map((j) => [j.site, j.ok]), [["Remotive", true], ["Himalayas", true], ["Jobicy", true], ["Remote OK", true], ["Arbeitnow", true], ["Hacker News", true], ["Jooble", null], ["Adzuna", null], ["Google for Jobs (JSearch)", null], ["Greenhouse (Airbnb)", true], ["Lever (Palantir)", true], ["Ashby (Notion)", true], ["Workable (Hugging Face)", true]]);
+    assert.deepEqual(d.job_sites.map((j) => [j.site, j.ok]), [["Remotive", true], ["Himalayas", true], ["Jobicy", true], ["Remote OK", true], ["Arbeitnow", true], ["Hacker News", true], ["Working Nomads", true], ["Remote First Jobs", true], ["SmartRecruiters", true], ["Jooble", null], ["Adzuna", null], ["Google for Jobs (JSearch)", null], ["Greenhouse (Airbnb)", true], ["Lever (Palantir)", true], ["Ashby (Notion)", true], ["Workable (Hugging Face)", true]]);
     assert.equal(d.summary, "Everything works");
   } finally {
     globalThis.fetch = realFetch;

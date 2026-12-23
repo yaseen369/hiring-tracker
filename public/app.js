@@ -1366,7 +1366,7 @@ async function findJobs(opts = {}) {
 let lastFailed = [];
 let lastPlace = null;
 
-const SOURCE_NAMES = { remotive: "Remotive", himalayas: "Himalayas", jobicy: "Jobicy", jooble: "Jooble", remoteok: "Remote OK", arbeitnow: "Arbeitnow", hn: "Hacker News", adzuna: "Adzuna", jsearch: "Google for Jobs", greenhouse: "Greenhouse", lever: "Lever", ashby: "Ashby", workable: "Workable", all: "all sites" };
+const SOURCE_NAMES = { remotive: "Remotive", himalayas: "Himalayas", jobicy: "Jobicy", jooble: "Jooble", remoteok: "Remote OK", arbeitnow: "Arbeitnow", hn: "Hacker News", workingnomads: "Working Nomads", remotefirst: "Remote First Jobs", smartrecruiters: "SmartRecruiters", adzuna: "Adzuna", jsearch: "Google for Jobs", greenhouse: "Greenhouse", lever: "Lever", ashby: "Ashby", workable: "Workable", all: "all sites" };
 /** "greenhouse:3" -> "Greenhouse". */
 const sourceName = (id) => SOURCE_NAMES[String(id).split(":")[0]] || String(id).split(":")[0];
 /** What a card says it came from, e.g. "LinkedIn (Google for Jobs)" or "Stripe careers (Greenhouse)". */

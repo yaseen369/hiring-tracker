@@ -12,6 +12,12 @@
 // - Arbeitnow https://www.arbeitnow.com/api/job-board-api  Free public API (paid deal only for commercial use; this app is
 //   free). No search, so the feed is fetched at most once an hour and filtered here. Mostly Europe, many on-site jobs.
 // - Hacker News "Who is hiring?" via the public HN Algolia API. Each job links to its HN comment.
+// - Working Nomads https://www.workingnomads.com/api/exposed_jobs/  Public feed of remote jobs; each job links back to
+//   its Working Nomads page. No search, so fetched at most once an hour and filtered here.
+// - Remote First Jobs https://remotefirstjobs.com/api/search-jobs  Free API: credit Remote First Jobs and link to its job
+//   page; don't pass its jobs on to other job boards. Fetched at most once an hour and filtered here.
+// - SmartRecruiters public postings API for a few large employers with offices in Egypt and the Gulf (Delivery Hero,
+//   whose brands include talabat, and Bosch). Searched by keyword, and by country when a place is typed.
 // Left out on purpose: We Work Remotely (its API terms forbid job search services and storing its data), LinkedIn and
 // Indeed (no open API, scraping not allowed), Careerjet (needs each visitor's IP address sent to it).
 // Jobs are only shown in this app, never passed on to other job boards.
@@ -24,6 +30,9 @@ export const SOURCES = {
   remoteok: { name: "Remote OK", home: "https://remoteok.com", ttl: 3600 },
   arbeitnow: { name: "Arbeitnow", home: "https://www.arbeitnow.com", ttl: 3600 },
   hn: { name: "Hacker News", home: "https://news.ycombinator.com", ttl: 3600 },
+  workingnomads: { name: "Working Nomads", home: "https://www.workingnomads.com", ttl: 3600 },
+  remotefirst: { name: "Remote First Jobs", home: "https://remotefirstjobs.com", ttl: 3600 },
+  smartrecruiters: { name: "SmartRecruiters", home: "https://www.smartrecruiters.com", ttl: 6 * 3600 },
   jooble: { name: "Jooble", home: "https://jooble.org", ttl: 6 * 3600, needsKey: true },
   adzuna: { name: "Adzuna", home: "https://www.adzuna.co.uk", ttl: 6 * 3600, needsKey: true },
   jsearch: { name: "Google for Jobs (JSearch)", home: "https://www.openwebninja.com/api/jsearch", ttl: 24 * 3600, needsKey: true },
@@ -265,6 +274,83 @@ export function fromArbeitnow(job) {
     text,
   });
 }
+
+export function fromWorkingNomads(job) {
+  const loc = String(job.location || "").trim();
+  const tags = String(job.tags || "").split(",").map((t) => t.trim()).filter(Boolean).slice(0, 12);
+  const text = htmlToText(job.description || "");
+  return finish({
+    id: `workingnomads-${String(job.url || "").replace(/\D+/g, "") || job.title}`,
+    source: "workingnomads",
+    title: String(job.title || "").trim(),
+    company: String(job.company_name || "").trim(),
+    location: loc || "Remote",
+    worldwide: /anywhere|worldwide|global/i.test(loc) && !/united states|usa|\bus\b/i.test(loc),
+    workplace: "remote",
+    type: jobTypeOf(job.title || "", tags.join(" "), text.slice(0, 400)),
+    level: levelOf(String(job.title || ""), tags.join(" ")),
+    salary: "",
+    posted: Date.parse(job.pub_date) || null,
+    url: String(job.url || ""),
+    apply: String(job.url || ""), // the job's Working Nomads page, which leads to the employer
+    tags: [job.category_name, ...tags].filter(Boolean).map(String),
+    text,
+  });
+}
+
+export function fromRemoteFirst(job) {
+  const locs = Array.isArray(job.locations) ? job.locations.map(String) : [];
+  const level = { junior: "entry", entry: "entry", intern: "entry", middle: "mid", senior: "senior", lead: "senior" }[String(job.seniority || "").toLowerCase()] || levelOf(String(job.title || ""));
+  const page = String(job.url || "");
+  return finish({
+    id: `remotefirst-${job.id}`,
+    source: "remotefirst",
+    title: String(job.title || "").trim(),
+    company: String(job.company_name || "").trim(),
+    location: locs.length ? locs.join(", ") : "Remote",
+    worldwide: locs.some((l) => /worldwide|anywhere/i.test(l)),
+    workplace: "remote",
+    type: jobTypeOf(job.title || ""),
+    level,
+    salary: salaryText(job.salary_min || 0, job.salary_max || 0, job.salary_min || job.salary_max ? "USD" : "", job.salary_min || job.salary_max ? "year" : ""),
+    posted: Date.parse(job.published_at) || null,
+    url: page,
+    apply: page, // Remote First Jobs asks for a link to its job page
+    tags: [job.category].filter(Boolean).map(String),
+    text: htmlToText(job.description || ""),
+  });
+}
+
+export function fromSmartRecruiters(p) {
+  const l = p.location || {};
+  const loc = String(l.fullLocation || [l.city, l.region, l.country].filter(Boolean).join(", ")).replace(/,\s*,/g, ",").trim();
+  const company = String(p.company?.identifier || "");
+  const page = company && p.id ? `https://jobs.smartrecruiters.com/${encodeURIComponent(company)}/${encodeURIComponent(p.id)}` : "";
+  const exp = String(p.experienceLevel?.id || "");
+  const brand = (p.customField || []).find((f) => /brand/i.test(f.fieldLabel || ""))?.valueLabel;
+  const name = String(p.company?.name || company);
+  return finish({
+    id: `smartrecruiters-${company}-${p.id}`,
+    source: "smartrecruiters",
+    title: String(p.name || "").trim(),
+    company: brand && !/default/i.test(brand) && brand.toLowerCase() !== name.toLowerCase() ? `${brand} (${name})` : name,
+    location: loc || "—",
+    worldwide: false,
+    workplace: l.remote ? "remote" : l.hybrid ? "hybrid" : "onsite",
+    type: jobTypeOf(p.typeOfEmployment?.label || "", exp === "internship" ? "intern" : ""),
+    level: /entry|internship|associate/.test(exp) ? "entry" : /director|executive/.test(exp) ? "senior" : levelOf(String(p.name || "")),
+    salary: "",
+    posted: Date.parse(p.releasedDate) || null,
+    url: page,
+    apply: page,
+    tags: [p.function?.label, p.department?.label].filter(Boolean).map(String),
+    text: "",
+  });
+}
+
+// Companies searched through SmartRecruiters, with their SmartRecruiters ids.
+export const SMARTRECRUITERS = [["DeliveryHero", "Delivery Hero"], ["BoschGroup", "Bosch"]];
+const COUNTRY_CODE = { egypt: "eg", "saudi arabia": "sa", uae: "ae", qatar: "qa", kuwait: "kw", bahrain: "bh", oman: "om", jordan: "jo", turkey: "tr", cyprus: "cy", sudan: "sd", germany: "de", "united kingdom": "gb", "united states": "us", netherlands: "nl", canada: "ca", france: "fr" };
 
 // Adzuna covers these countries (not Egypt or the Gulf).
 const ADZUNA = { at: ["austria"], au: ["australia"], be: ["belgium"], br: ["brazil"], ca: ["canada"], ch: ["switzerland"], de: ["germany", "deutschland", "berlin", "munich"], es: ["spain"], fr: ["france", "paris"], gb: ["uk", "united kingdom", "england", "london", "britain"], in: ["india"], it: ["italy"], mx: ["mexico"], nl: ["netherlands", "amsterdam"], nz: ["new zealand"], pl: ["poland"], sg: ["singapore"], us: ["usa", "united states", "america", "new york", "us"], za: ["south africa"] };
@@ -573,6 +659,36 @@ export const LOADERS = {
     // Only top-level comments are job posts; replies are discussion.
     return results.flat().map(fromHN);
   },
+  workingnomads: async (q, { cache }) => {
+    const feed = await cachedFeed(cache, "workingnomads", SOURCES.workingnomads.ttl, "https://www.workingnomads.com/api/exposed_jobs/");
+    return (Array.isArray(feed) ? feed : [])
+      .filter((j) => j && j.title && j.url)
+      .filter((j) => matchesQuery(q, j.title, j.company_name, j.tags || "", j.category_name || ""))
+      .slice(0, 100)
+      .map(fromWorkingNomads);
+  },
+  remotefirst: async (q, { cache }) => {
+    const pages = await Promise.all([0, 1, 2].map((p) => cachedFeed(cache, `remotefirst-${p}`, SOURCES.remotefirst.ttl, `https://remotefirstjobs.com/api/search-jobs?page=${p}`).catch((e) => (p === 0 ? Promise.reject(e) : { jobs: [] }))));
+    return pages
+      .flatMap((d) => d.jobs || [])
+      .filter((j) => j && j.title && j.url)
+      .filter((j) => matchesQuery(q, j.title, j.company_name, j.category || ""))
+      .slice(0, 100)
+      .map(fromRemoteFirst);
+  },
+  // Searched with the typed words; with a known country, only that country's jobs, so the 100 results are the ones that fit.
+  smartrecruiters: async (q, { location }) => {
+    const place = placeName(location);
+    const cc = place ? COUNTRY_CODE[place.key] : "";
+    const lists = await Promise.all(SMARTRECRUITERS.map(([id], i) => {
+      const params = new URLSearchParams({ q, limit: "100" });
+      if (cc) params.set("country", cc);
+      return getJson(`https://api.smartrecruiters.com/v1/companies/${id}/postings?${params}`)
+        .then((d) => (d.content || []).map(fromSmartRecruiters))
+        .catch((e) => (i === 0 ? Promise.reject(e) : []));
+    }));
+    return lists.flat().filter((j) => j.title && j.url);
+  },
   jooble: (q, { location, env }) =>
     getJson(`https://${env.JOOBLE_HOST || "jooble.org"}/api/${encodeURIComponent(env.JOOBLE_KEY)}`, {
       method: "POST",
@@ -610,7 +726,7 @@ export function activeSources(env = {}) {
 /** Searches every active source in parallel. One source failing doesn't stop the others. */
 export async function searchJobs(query, { cache = null, env = {}, location = "", only = null } = {}) {
   const ids = (only || activeSources(env)).filter((id) => LOADERS[id]);
-  const loc = (id) => (["jooble", "adzuna", "jsearch"].includes(id) ? cleanQuery(location).toLowerCase() : "");
+  const loc = (id) => (["jooble", "adzuna", "jsearch", "smartrecruiters"].includes(id) ? cleanQuery(location).toLowerCase() : "");
   const settled = await Promise.allSettled(
     ids.map((id) => cached(cache, `${id}|${query.toLowerCase()}|${loc(id)}`, SOURCES[id].ttl, () => LOADERS[id](query, { location, env, cache }))),
   );
