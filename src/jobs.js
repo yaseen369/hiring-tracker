@@ -698,7 +698,8 @@ export function placeName(location) {
 export function placeFit(job, location) {
   const want = placeNorm(location);
   if (!want) return "here";
-  const isRemote = job.workplace === "remote" || /remote/i.test(job.location || "");
+  // Go by the job's own workplace label when it has one, so an "On-site" job never counts as remote.
+  const isRemote = job.workplace ? job.workplace === "remote" : /remote/i.test(job.location || "");
   if (REMOTE_WORDS.some((w) => want === w)) return isRemote ? "remote" : "";
   const typed = " " + want + " ";
   const loc = " " + placeNorm(job.location || "") + " ";

@@ -83,6 +83,12 @@ test("remote jobs only for another country are left out", () => {
   assert.equal(placeFit(r("Engineer focused on US customers"), "Cairo"), "remote");
 });
 
+test("a job labelled on-site is never counted as remote", () => {
+  assert.equal(placeFit({ title: "Dev", location: "Remote - Germany", workplace: "onsite" }, "Berlin"), "");
+  assert.equal(placeFit({ title: "Dev", location: "Remote - Germany", workplace: "remote" }, "Berlin"), "remote");
+  assert.equal(placeFit({ title: "Dev", location: "Remote - Germany" }, "Berlin"), "remote");
+});
+
 test("the typed place in English for other job sites", () => {
   assert.deepEqual(placeName("القاهرة"), { key: "egypt", country: "Egypt", city: "Cairo" });
   assert.deepEqual(placeName("Riyadh, Saudi Arabia"), { key: "saudi arabia", country: "Saudi Arabia", city: "Riyadh" });
