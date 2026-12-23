@@ -5,6 +5,11 @@ const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.min.mjs
 const PDFJS_WORKER = "https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.worker.min.mjs";
 const MAMMOTH = "https://cdn.jsdelivr.net/npm/mammoth@1.13.1/mammoth.browser.min.js";
 const DEMO = Boolean(window.JH_DEMO); // preview build: answers come from built-in samples
+// Light or dark follows the device. "?theme=dark" or "?theme=light" forces one (handy for checking both).
+{
+  const forced = new URLSearchParams(location.search).get("theme");
+  if (forced === "dark" || forced === "light") document.documentElement.dataset.theme = forced;
+}
 
 /* ------------------------------------------------------------------ */
 /* Text                                                                */
