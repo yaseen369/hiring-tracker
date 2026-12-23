@@ -907,7 +907,7 @@ function renderRecent() {
     b.type = "button";
     const title = document.createElement("span");
     title.textContent = appTitle(item);
-    title.dir = item.lang === "ar" ? "rtl" : "ltr";
+    title.dir = "auto";
     const meta = document.createElement("small");
     const sc = document.createElement("span");
     sc.className = "sc";
@@ -1024,7 +1024,7 @@ function renderTracker() {
     info.className = "app-info";
     const b = document.createElement("b");
     b.textContent = appTitle(a);
-    b.dir = a.lang === "ar" ? "rtl" : "ltr";
+    b.dir = "auto"; // follow the title's own script, not the letter language
     const sm = document.createElement("small");
     const dot = document.createElement("span");
     dot.className = `dot s-${a.status}`;

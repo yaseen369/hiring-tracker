@@ -1,12 +1,12 @@
 :root {
   color-scheme: light dark;
   --bg: light-dark(#ffffff, #0a1220);
-  --zone: light-dark(#f1f5f9, #101b2e);
-  --card: light-dark(#ffffff, #0f1a2d);
-  --well: light-dark(#e6edf5, #18263d);
+  --zone: light-dark(#f1f5f9, #0b1424);
+  --card: light-dark(#ffffff, #142238);
+  --well: light-dark(#e6edf5, #1d2e48);
   --ink: light-dark(#0f172a, #e8eef7);
   --muted: light-dark(#475569, #9fb0c5);
-  --line: light-dark(#dbe3ec, #22324b);
+  --line: light-dark(#dbe3ec, #2a3c58);
   /* Brand: deep navy for trust, teal for progress. "blue" names kept so the rest of the CSS stays the same. */
   --navy: #0b1f3a;
   --navy-2: #0f2f4f;
