@@ -2,7 +2,7 @@
 
 **Find jobs from nine job sites and about 190 company career pages, ranked against your CV. Then get a tailored cover letter, stronger CV points and a skills match, in English or Arabic.**
 
-ابحث عن وظائف من ستة مواقع ونحو 190 صفحة توظيف لشركات، مرتبة حسب سيرتك الذاتية، ثم احصل على خطاب تقديم مناسب ونقاط أقوى لسيرتك ومقارنة للمهارات، بالعربية أو الإنجليزية.
+ابحث عن وظائف من تسعة مواقع ونحو 190 صفحة توظيف لشركات، مرتبة حسب سيرتك الذاتية، ثم احصل على خطاب تقديم مناسب ونقاط أقوى لسيرتك ومقارنة للمهارات، بالعربية أو الإنجليزية.
 
 🔗 **Live app:** https://hiring-tracker.yaseen369.workers.dev
 
