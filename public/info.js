@@ -6,8 +6,6 @@
   const PORTFOLIO = "https://yaseen369.github.io";
   const EMAIL = "yassin.freelance.eng@gmail.com";
   const WHATSAPP = "905488665458"; // international form, no + or spaces, as wa.me wants it
-  const mail = `<a href="mailto:${EMAIL}" dir="ltr">${EMAIL}</a>`;
-  const wa = `<a href="https://wa.me/${WHATSAPP}" target="_blank" rel="noopener noreferrer" dir="ltr">+90 548 866 5458</a>`;
   const ext = (href, text) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${text}</a>`;
 
   const en = {
@@ -52,9 +50,7 @@
     contact: `
       <h2>Contact and feedback</h2>
       <p class="sub">Found a problem, have a complaint, or an idea to make Hiring Tracker better? We read every message.</p>
-      <h3>Write to us</h3>
-      <p>Email ${mail} or message us on WhatsApp at ${wa}. Both are private, so they suit a complaint or anything personal.</p>
-      <h3>Or use this form</h3>
+      <p>Write your message below and pick Email or WhatsApp. Both are private, so they suit a complaint or anything personal.</p>
       <form class="info-form" id="feedbackForm">
         <fieldset class="send-via">
           <legend>Send it by</legend>
@@ -161,9 +157,7 @@
     contact: `
       <h2>تواصل معنا</h2>
       <p class="sub">وجدت مشكلة، أو لديك شكوى، أو فكرة تجعل متتبع التوظيف أفضل؟ نقرأ كل رسالة.</p>
-      <h3>راسلنا</h3>
-      <p>راسلنا على ${mail} أو على واتساب ${wa}. كلاهما خاص، لذلك يناسبان الشكاوى أو أي أمر شخصي.</p>
-      <h3>أو استخدم هذا النموذج</h3>
+      <p>اكتب رسالتك في الأسفل واختر البريد الإلكتروني أو واتساب. كلاهما خاص، لذلك يناسبان الشكاوى أو أي أمر شخصي.</p>
       <form class="info-form" id="feedbackForm">
         <fieldset class="send-via">
           <legend>أرسلها عبر</legend>
