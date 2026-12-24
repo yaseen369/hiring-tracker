@@ -98,6 +98,7 @@ const T = {
     privacy2: "When you press Write, your CV and the job post are sent to Cloudflare's AI to write the answer. Nothing is stored on our server.",
     privacy3: "Job links are read by our server only to get the job text.",
     privacy4: "You can delete everything at any time.",
+    infoHelp: "Help", infoFaq: "FAQ", infoAbout: "About", infoContact: "Contact and feedback", infoPrivacy: "Privacy", infoTerms: "Terms",
     wipe: "Delete all my data", close: "Close", wiped: "All your data was deleted from this device.",
     confirmWipe: "Tap again to delete everything",
     updated: "Updated",
@@ -204,6 +205,7 @@ const T = {
     privacy2: "عند الضغط على «اكتب» تُرسل سيرتك وإعلان الوظيفة إلى الذكاء الاصطناعي في Cloudflare لكتابة النتيجة. لا يُحفظ شيء على خادمنا.",
     privacy3: "يقرأ خادمنا روابط الوظائف فقط للحصول على نص الوظيفة.",
     privacy4: "يمكنك حذف كل شيء في أي وقت.",
+    infoHelp: "المساعدة", infoFaq: "أسئلة شائعة", infoAbout: "من نحن", infoContact: "تواصل معنا", infoPrivacy: "الخصوصية", infoTerms: "الشروط",
     wipe: "احذف كل بياناتي", close: "إغلاق", wiped: "حُذفت كل بياناتك من هذا الجهاز.",
     confirmWipe: "اضغط مرة أخرى لحذف كل شيء",
     updated: "تم التحديث",
@@ -326,6 +328,7 @@ function relabelLists() {
   if (!$("choose").hidden) $("chooseSub").textContent = t(hasCv() ? "chooseSub" : "chooseSubNoCv");
   if (lastJobs.length) renderJobs();
   if (!$("tracker").hidden) renderTracker();
+  if (!$("info").hidden) renderInfo();
   if (state.result && !$("result").hidden) renderResultApply();
   if (openJobRef && $("jobDialog").hasAttribute("open")) openJob(openJobRef);
 }
@@ -337,12 +340,13 @@ function relabelLists() {
    the browser's back button and a phone's back gesture all go to the screen before. */
 let curScreen = { v: "landing" };
 let restoring = false;
-const sameScreen = (a, b) => Boolean(a && b && a.v === b.v && (a.step || 0) === (b.step || 0));
-function record(s) {
+const sameScreen = (a, b) => Boolean(a && b && a.v === b.v && (a.step || 0) === (b.step || 0) && (a.page || "") === (b.page || ""));
+function record(s, replace = false) {
   curScreen = s;
   if (restoring) return;
   const now = history.state && history.state.ht;
   if (sameScreen(now, s)) return;
+  if (replace && now) { try { history.replaceState({ ht: s, d: history.state.d || 0 }, ""); } catch { /* ignore */ } return; }
   const d = now ? (history.state.d || 0) + 1 : 0;
   try { if (now) history.pushState({ ht: s, d }, ""); else history.replaceState({ ht: s, d: 0 }, ""); } catch { /* ignore */ }
 }
@@ -353,6 +357,7 @@ function renderScreen(s) {
     else if (s.v === "finder") showFinder();
     else if (s.v === "tracker") showTracker();
     else if (s.v === "app") go(s.step || 1);
+    else if (s.v === "info") showInfo(s.page);
     else showLanding();
   } finally { restoring = false; }
 }
@@ -385,6 +390,7 @@ window.addEventListener("popstate", (e) => {
 document.addEventListener("click", (e) => { if (e.target.closest("[data-back]")) goBack(); });
 
 function showLanding() {
+  $("info").hidden = true;
   $("landing").hidden = false;
   $("finderBtn").hidden = true; // one way in from the first page: Get started
   $("choose").hidden = true;
@@ -396,6 +402,7 @@ function showLanding() {
 }
 
 function go(step) {
+  $("info").hidden = true;
   if (step === 2 && !hasCv()) step = 1;
   if (step === 3 && !state.result && !state.busy && !state.failed) step = hasCv() ? 2 : 1;
   state.step = step;
@@ -1003,6 +1010,7 @@ let filter = "all";
 /** After the CV (or skipping it): one screen to pick finding jobs or writing an application. */
 function showChoose() {
   if (state.busy) return;
+  $("info").hidden = true;
   store.set("seen", true);
   $("landing").hidden = true;
   $("app").hidden = true;
@@ -1027,6 +1035,7 @@ $("jobBackBtn").addEventListener("click", showChoose);
 
 function showTracker() {
   if (state.busy) return;
+  $("info").hidden = true;
   $("landing").hidden = true;
   $("choose").hidden = true;
   $("app").hidden = true;
@@ -1179,6 +1188,7 @@ async function renderAttribution() {
 
 function showFinder() {
   if (state.busy) return;
+  $("info").hidden = true;
   renderAttribution();
   $("landing").hidden = true;
   $("choose").hidden = true;
@@ -1998,10 +2008,11 @@ function demoResult(lang) {
 
 /* ------------------------------------------------------------------ */
 /* Privacy, install, offline */
-$("privacyBtn").addEventListener("click", () => { try { $("privacy").showModal(); } catch { $("privacy").setAttribute("open", ""); } });
-$("privacyClose").addEventListener("click", () => $("privacy").close());
-armConfirm($("wipeBtn"), t("confirmWipe"), () => {
-  ["cv", "apps", "recent", "prefs", "seen", "remember"].forEach((k) => store.del(k));
+/* Help, FAQ, Contact, Privacy and Terms: one screen with a tab for each page (texts in info.js). */
+const INFO_PAGES = ["help", "faq", "about", "contact", "privacy", "terms"];
+let infoPage = "help";
+function wipeAll() {
+  try { Object.keys(localStorage).filter((k) => k.startsWith("jh.")).forEach((k) => localStorage.removeItem(k)); } catch { /* blocked */ }
   apps = [];
   state.cv = null;
   state.result = null;
@@ -2009,10 +2020,57 @@ armConfirm($("wipeBtn"), t("confirmWipe"), () => {
   updateCount();
   renderRecent();
   renderCv();
-  $("privacy").close();
   toast(t("wiped"));
   showLanding();
+}
+function renderInfo() {
+  const info = globalThis.HT_INFO && (globalThis.HT_INFO[state.ui] || globalThis.HT_INFO.en);
+  if (!info) return;
+  $("infoTabs").replaceChildren(...INFO_PAGES.map((p) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "info-tab";
+    b.dataset.page = p;
+    b.textContent = info.tabs[p];
+    if (p === infoPage) b.setAttribute("aria-current", "page");
+    return b;
+  }));
+  $("infoBody").innerHTML = info[infoPage]; // our own fixed texts from info.js
+  if (infoPage === "privacy") armConfirm($("wipeBtn"), t("confirmWipe"), wipeAll);
+  if (infoPage === "contact") $("feedbackForm").addEventListener("submit", sendFeedback);
+}
+function showInfo(page = "help", replace = false) {
+  if (state.busy) return;
+  infoPage = INFO_PAGES.includes(page) ? page : "help";
+  $("landing").hidden = true;
+  $("choose").hidden = true;
+  $("app").hidden = true;
+  $("tracker").hidden = true;
+  $("finder").hidden = true;
+  $("info").hidden = false;
+  renderInfo();
+  record({ v: "info", page: infoPage }, replace);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+/** Feedback and complaints go to the app's public GitHub issues, which works on the free setup. */
+function sendFeedback(e) {
+  e.preventDefault();
+  const text = $("fbText").value.trim();
+  $("fbErr").hidden = text.length >= 3;
+  if (text.length < 3) { $("fbText").focus(); return; }
+  const type = $("fbType").value;
+  const title = `[${type}] ${text.replace(/\s+/g, " ").slice(0, 70)}`;
+  const body = `${text}\n\n---\nSent from Hiring Tracker (${state.ui === "ar" ? "Arabic" : "English"}), ${navigator.userAgent.includes("Mobile") ? "phone" : "computer"}.`;
+  const url = `${globalThis.HT_INFO.REPO}/issues/new?` + new URLSearchParams({ title, body }).toString();
+  window.open(url, "_blank", "noopener");
+}
+document.addEventListener("click", (e) => {
+  const foot = e.target.closest("[data-info]");
+  if (foot) { showInfo(foot.dataset.info, !$("info").hidden); return; } // from another help page: no extra Back step
+  const tab = e.target.closest(".info-tab");
+  if (tab) showInfo(tab.dataset.page, true);
 });
+
 
 let installEvent = null;
 window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvent = e; $("installBtn").hidden = false; });

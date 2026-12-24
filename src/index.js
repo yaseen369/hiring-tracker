@@ -131,7 +131,7 @@ async function askAI(env, messages, { maxTokens, temperature, parse, label }) {
       return { ok: true, value, model: m.id, partial: finish === "length" };
     }
     const why = text ? `unusable answer (finish: ${finish || "?"}, ${text.length} chars)` : `empty answer (finish: ${finish || "?"})`;
-    console.error(`[${label}] ${short}: ${why}`, { usage: res?.usage, start: text.slice(0, 200), end: text.slice(-150) });
+    console.error(`[${label}] ${short}: ${why}`, { usage: res?.usage }); // no answer text: it can hold CV details
     errors.push({ model: short, error: why });
   }
   return { ok: false, quota: false, errors };

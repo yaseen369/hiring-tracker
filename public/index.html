@@ -415,28 +415,29 @@
     </div>
   </main>
 
-  <dialog id="privacy" class="dialog">
-    <h2 data-t="privacyTitle">Your privacy</h2>
-    <ul>
-      <li data-t="privacy1">Your CV, job posts and applications are saved only in this browser, on this device.</li>
-      <li data-t="privacy2">When you press Write, your CV and the job post are sent to Cloudflare's AI to write the answer. Nothing is stored on our server.</li>
-      <li data-t="privacy3">Job links are read by our server only to get the job text.</li>
-      <li data-t="privacy4">You can delete everything at any time.</li>
-    </ul>
-    <div class="actions">
-      <button type="button" class="btn ghost" id="wipeBtn" data-t="wipe">Delete all my data</button>
-      <button type="button" class="btn primary" id="privacyClose" data-t="close">Close</button>
-    </div>
-  </dialog>
+
+  <!-- ============ Help, FAQ, Contact, Privacy, Terms ============ -->
+  <main id="info" class="app" hidden>
+    <button type="button" class="back-btn" data-back><span class="back-arrow" aria-hidden="true">&larr;</span><span data-t="back">Back</span></button>
+    <nav class="info-tabs" id="infoTabs" aria-label="Help and information"></nav>
+    <article class="info-body" id="infoBody"></article>
+  </main>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <footer class="foot">
-    <span data-t="privacy">Your CV is sent only to write your answer and is never stored on our server.</span>
-    <button type="button" class="linkish" id="privacyBtn" data-t="privacyTitle">Your privacy</button>
+    <nav class="foot-links" aria-label="Help and information">
+      <button type="button" class="linkish" data-info="help" data-t="infoHelp">Help</button>
+      <button type="button" class="linkish" data-info="faq" data-t="infoFaq">FAQ</button>
+      <button type="button" class="linkish" data-info="about" data-t="infoAbout">About</button>
+      <button type="button" class="linkish" data-info="contact" data-t="infoContact">Contact and feedback</button>
+      <button type="button" class="linkish" data-info="privacy" id="privacyBtn" data-t="infoPrivacy">Privacy</button>
+      <button type="button" class="linkish" data-info="terms" data-t="infoTerms">Terms</button>
+    </nav>
     <span><span data-t="madeBy">Made by</span> <a href="https://yaseen369.github.io" target="_blank" rel="noopener">Yaseen Abdelrhman</a> · <a href="https://github.com/yaseen369/hiring-tracker" target="_blank" rel="noopener">GitHub</a></span>
   </footer>
 
+  <script src="info.js"></script>
   <script type="module" src="app.js"></script>
 </body>
 </html>
