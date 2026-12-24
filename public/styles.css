@@ -584,3 +584,7 @@ html[lang="ar"] .info-tab { font-family: var(--ar); }
 .info-form textarea { resize: vertical; min-height: 120px; }
 .info-form select:focus, .info-form textarea:focus { outline: 2px solid var(--blue); outline-offset: 1px; }
 .info-body .actions { margin-top: 6px; }
+@media (max-width: 600px) {
+  .info-body .actions { position: static; margin: 10px 0 0; padding: 0; background: none; backdrop-filter: none; border: 0; }
+  .info-body .actions .btn { flex: 1; }
+}
