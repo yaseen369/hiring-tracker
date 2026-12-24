@@ -70,7 +70,7 @@
         </select>
         <label for="fbText">Your message</label>
         <textarea id="fbText" rows="5" maxlength="3000" placeholder="Tell us what happened, or what you'd like."></textarea>
-        <p class="note">This opens your email app or WhatsApp with your message ready, and you press send there. Nothing goes through Hiring Tracker.</p>
+        <p class="hint">This opens your email app or WhatsApp with your message ready, and you press send there. Nothing goes through Hiring Tracker.</p>
         <p class="err" id="fbErr" role="alert" hidden>Please write a few words first.</p>
         <div class="actions"><button type="submit" class="btn primary" id="fbSend">Open email</button></div>
       </form>`,
@@ -114,6 +114,7 @@
         <li><b>Changes.</b> We may change or stop Hiring Tracker, and update these terms. The date below shows the latest version.</li>
       </ul>
       <p class="note">Last updated 24 December 2026.</p>`,
+    appName: "Hiring Tracker",
     send: { email: "Open email", whatsapp: "Open WhatsApp" },
     topic: { Problem: "A problem", Complaint: "A complaint", Idea: "An idea", Question: "A question" },
   };
@@ -178,7 +179,7 @@
         </select>
         <label for="fbText">رسالتك</label>
         <textarea id="fbText" rows="5" maxlength="3000" placeholder="أخبرنا بما حدث، أو بما تريده."></textarea>
-        <p class="note">يفتح هذا تطبيق البريد أو واتساب وفيه رسالتك جاهزة، ثم تضغط إرسال هناك. لا يمر شيء عبر متتبع التوظيف.</p>
+        <p class="hint">يفتح هذا تطبيق البريد أو واتساب وفيه رسالتك جاهزة، ثم تضغط إرسال هناك. لا يمر شيء عبر متتبع التوظيف.</p>
         <p class="err" id="fbErr" role="alert" hidden>اكتب بضع كلمات أولاً.</p>
         <div class="actions"><button type="submit" class="btn primary" id="fbSend">افتح البريد</button></div>
       </form>`,
@@ -222,6 +223,7 @@
         <li><b>التغييرات.</b> قد نغيّر متتبع التوظيف أو نوقفه، أو نحدّث هذه الشروط. التاريخ أدناه يبيّن آخر نسخة.</li>
       </ul>
       <p class="note">آخر تحديث: 24 ديسمبر 2026.</p>`,
+    appName: "متتبع التوظيف",
     send: { email: "افتح البريد", whatsapp: "افتح واتساب" },
     topic: { Problem: "مشكلة", Complaint: "شكوى", Idea: "فكرة", Question: "سؤال" },
   };

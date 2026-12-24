@@ -2064,10 +2064,10 @@ function feedbackUrl(via, type, text) {
   const info = globalThis.HT_INFO[state.ui] || globalThis.HT_INFO.en;
   const topic = info.topic[type] || type;
   if (via === "whatsapp") {
-    return `https://wa.me/${WHATSAPP}?text=` + encodeURIComponent(`Hiring Tracker: ${topic}\n\n${text}`);
+    return `https://wa.me/${WHATSAPP}?text=` + encodeURIComponent(`${info.appName}: ${topic}\n\n${text}`);
   }
   // encodeURIComponent, not URLSearchParams: mail apps don't read "+" as a space.
-  return `mailto:${EMAIL}?subject=` + encodeURIComponent(`Hiring Tracker: ${topic}`) + "&body=" + encodeURIComponent(text);
+  return `mailto:${EMAIL}?subject=` + encodeURIComponent(`${info.appName}: ${topic}`) + "&body=" + encodeURIComponent(text);
 }
 function sendFeedback(e) {
   e.preventDefault();

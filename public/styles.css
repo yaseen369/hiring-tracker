@@ -584,6 +584,7 @@ html[lang="ar"] .info-tab { font-family: var(--ar); }
 .info-form textarea { resize: vertical; min-height: 120px; }
 .info-form select:focus, .info-form textarea:focus { outline: 2px solid var(--blue); outline-offset: 1px; }
 .info-body .actions { margin-top: 6px; }
+.info-form .hint { color: var(--muted); font-size: 0.9rem; margin: 2px 0 0; }
 .send-via { display: flex; flex-wrap: wrap; gap: 8px; border: 0; padding: 0; margin: 0 0 6px; }
 .send-via legend { font-weight: 600; font-size: 0.95rem; padding: 0; margin-bottom: 8px; }
 .info-form .send-via label {
