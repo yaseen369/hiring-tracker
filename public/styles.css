@@ -374,7 +374,9 @@ html[lang="ar"] .tabs button { font-family: var(--ar); }
 /* ---------- Round 3: tracker, keywords, extras ---------- */
 .top-actions { display: flex; gap: 8px; align-items: center; }
 .count-badge { margin-inline-start: 8px; background: #2dd4bf; color: #062a26; border-radius: 999px; padding: 0 8px; font-size: 0.8rem; line-height: 1.5; }
-@media (max-width: 520px) { #trackerBtn span { display: none; } #trackerBtn::before { content: "☰"; } .count-badge { margin-inline-start: 6px; } }
+#helpTopBtn::before { content: "?"; display: inline-grid; place-items: center; width: 18px; height: 18px; margin-inline-end: 6px; border-radius: 50%; border: 1.5px solid currentColor; font-size: 0.75rem; font-weight: 700; }
+@media (max-width: 820px) { #contactTopBtn { display: none; } }
+@media (max-width: 520px) { #helpTopBtn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } #helpTopBtn::before { margin: 0; } #trackerBtn span { display: none; } #trackerBtn::before { content: "☰"; } .count-badge { margin-inline-start: 6px; } }
 
 .status-row { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 0.9rem; color: var(--muted); }
 .status-select {

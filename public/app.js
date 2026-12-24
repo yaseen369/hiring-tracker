@@ -98,7 +98,7 @@ const T = {
     privacy2: "When you press Write, your CV and the job post are sent to Cloudflare's AI to write the answer. Nothing is stored on our server.",
     privacy3: "Job links are read by our server only to get the job text.",
     privacy4: "You can delete everything at any time.",
-    infoHelp: "Help", infoFaq: "FAQ", infoAbout: "About", infoContact: "Contact and feedback", infoPrivacy: "Privacy", infoTerms: "Terms",
+    helpTop: "Help", contactTop: "Contact", infoHelp: "Help", infoFaq: "FAQ", infoAbout: "About", infoContact: "Contact and feedback", infoPrivacy: "Privacy", infoTerms: "Terms",
     wipe: "Delete all my data", close: "Close", wiped: "All your data was deleted from this device.",
     confirmWipe: "Tap again to delete everything",
     updated: "Updated",
@@ -205,7 +205,7 @@ const T = {
     privacy2: "عند الضغط على «اكتب» تُرسل سيرتك وإعلان الوظيفة إلى الذكاء الاصطناعي في Cloudflare لكتابة النتيجة. لا يُحفظ شيء على خادمنا.",
     privacy3: "يقرأ خادمنا روابط الوظائف فقط للحصول على نص الوظيفة.",
     privacy4: "يمكنك حذف كل شيء في أي وقت.",
-    infoHelp: "المساعدة", infoFaq: "أسئلة شائعة", infoAbout: "من نحن", infoContact: "تواصل معنا", infoPrivacy: "الخصوصية", infoTerms: "الشروط",
+    helpTop: "المساعدة", contactTop: "تواصل معنا", infoHelp: "المساعدة", infoFaq: "أسئلة شائعة", infoAbout: "من نحن", infoContact: "تواصل معنا", infoPrivacy: "الخصوصية", infoTerms: "الشروط",
     wipe: "احذف كل بياناتي", close: "إغلاق", wiped: "حُذفت كل بياناتك من هذا الجهاز.",
     confirmWipe: "اضغط مرة أخرى لحذف كل شيء",
     updated: "تم التحديث",
@@ -2097,7 +2097,7 @@ $("installBtn").addEventListener("click", async () => {
   $("installBtn").hidden = true;
 });
 if (!DEMO && "serviceWorker" in navigator && location.protocol === "https:") {
-  navigator.serviceWorker.register("/sw.js").catch(() => {});
+  navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(() => {});
 }
 
 updateCount();

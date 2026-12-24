@@ -1,10 +1,10 @@
 // Service worker: lets the app install on phones and open offline.
 // Pages and files: network first, cached copy when offline. The API is never cached.
-const CACHE = "hiring-tracker-v32";
+const CACHE = "hiring-tracker-v33";
 const SHELL = ["/", "/index.html", "/styles.css", "/app.js", "/info.js", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {
@@ -17,7 +17,8 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
   event.respondWith(
-    fetch(event.request)
+    // "no-cache" asks the server every time (a quick check), so a new version shows on the next visit.
+    fetch(event.request, { cache: "no-cache" })
       .then((res) => {
         if (res.ok) {
           const copy = res.clone();
