@@ -2037,7 +2037,10 @@ function renderInfo() {
   }));
   $("infoBody").innerHTML = info[infoPage]; // our own fixed texts from info.js
   if (infoPage === "privacy") armConfirm($("wipeBtn"), t("confirmWipe"), wipeAll);
-  if (infoPage === "contact") $("feedbackForm").addEventListener("submit", sendFeedback);
+  if (infoPage === "contact") {
+    $("feedbackForm").addEventListener("submit", sendFeedback);
+    $("feedbackForm").addEventListener("change", () => { $("fbSend").textContent = info.send[feedbackVia()]; });
+  }
 }
 function showInfo(page = "help", replace = false) {
   if (state.busy) return;
@@ -2052,17 +2055,29 @@ function showInfo(page = "help", replace = false) {
   record({ v: "info", page: infoPage }, replace);
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
-/** Feedback and complaints go to the app's public GitHub issues, which works on the free setup. */
+/** The contact form opens the visitor's own email app or WhatsApp with the message ready; nothing goes through our server. */
+function feedbackVia() {
+  return document.querySelector('input[name="fbVia"]:checked')?.value === "whatsapp" ? "whatsapp" : "email";
+}
+function feedbackUrl(via, type, text) {
+  const { EMAIL, WHATSAPP } = globalThis.HT_INFO;
+  const info = globalThis.HT_INFO[state.ui] || globalThis.HT_INFO.en;
+  const topic = info.topic[type] || type;
+  if (via === "whatsapp") {
+    return `https://wa.me/${WHATSAPP}?text=` + encodeURIComponent(`Hiring Tracker: ${topic}\n\n${text}`);
+  }
+  // encodeURIComponent, not URLSearchParams: mail apps don't read "+" as a space.
+  return `mailto:${EMAIL}?subject=` + encodeURIComponent(`Hiring Tracker: ${topic}`) + "&body=" + encodeURIComponent(text);
+}
 function sendFeedback(e) {
   e.preventDefault();
   const text = $("fbText").value.trim();
   $("fbErr").hidden = text.length >= 3;
   if (text.length < 3) { $("fbText").focus(); return; }
-  const type = $("fbType").value;
-  const title = `[${type}] ${text.replace(/\s+/g, " ").slice(0, 70)}`;
-  const body = `${text}\n\n---\nSent from Hiring Tracker (${state.ui === "ar" ? "Arabic" : "English"}), ${navigator.userAgent.includes("Mobile") ? "phone" : "computer"}.`;
-  const url = `${globalThis.HT_INFO.REPO}/issues/new?` + new URLSearchParams({ title, body }).toString();
-  window.open(url, "_blank", "noopener");
+  const via = feedbackVia();
+  const url = feedbackUrl(via, $("fbType").value, text);
+  if (via === "whatsapp") window.open(url, "_blank", "noopener");
+  else window.location.href = url; // a mailto link opens the mail app and leaves this page as it is
 }
 document.addEventListener("click", (e) => {
   const foot = e.target.closest("[data-info]");

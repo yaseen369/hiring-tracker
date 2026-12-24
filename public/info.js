@@ -1,11 +1,13 @@
-// Help, FAQ, Contact, Privacy and Terms pages, in English and Arabic.
+// Help, FAQ, About, Contact, Privacy and Terms pages, in English and Arabic.
 // A plain script (not a module) so app.js can read it as globalThis.HT_INFO.
 // Every text here is written by us: no user input goes into these strings.
 (function () {
   const REPO = "https://github.com/yaseen369/hiring-tracker";
   const PORTFOLIO = "https://yaseen369.github.io";
   const EMAIL = "yassin.freelance.eng@gmail.com";
+  const WHATSAPP = "905488665458"; // international form, no + or spaces, as wa.me wants it
   const mail = `<a href="mailto:${EMAIL}" dir="ltr">${EMAIL}</a>`;
+  const wa = `<a href="https://wa.me/${WHATSAPP}" target="_blank" rel="noopener noreferrer" dir="ltr">+90 548 866 5458</a>`;
   const ext = (href, text) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${text}</a>`;
 
   const en = {
@@ -50,10 +52,15 @@
     contact: `
       <h2>Contact and feedback</h2>
       <p class="sub">Found a problem, have a complaint, or an idea to make Hiring Tracker better? We read every message.</p>
-      <h3>Email</h3>
-      <p>Write to ${mail}. Email is private, so it's the best way for a complaint or anything personal.</p>
-      <h3>Or send it on GitHub</h3>
+      <h3>Write to us</h3>
+      <p>Email ${mail} or message us on WhatsApp at ${wa}. Both are private, so they suit a complaint or anything personal.</p>
+      <h3>Or use this form</h3>
       <form class="info-form" id="feedbackForm">
+        <fieldset class="send-via">
+          <legend>Send it by</legend>
+          <label><input type="radio" name="fbVia" value="email" checked> Email</label>
+          <label><input type="radio" name="fbVia" value="whatsapp"> WhatsApp</label>
+        </fieldset>
         <label for="fbType">What is it about?</label>
         <select id="fbType">
           <option value="Problem">Something doesn't work</option>
@@ -63,11 +70,10 @@
         </select>
         <label for="fbText">Your message</label>
         <textarea id="fbText" rows="5" maxlength="3000" placeholder="Tell us what happened, or what you'd like."></textarea>
-        <p class="note">This opens a new page on GitHub with your message filled in. You need a free GitHub account to send it, and GitHub posts are public, so please don't include your CV, phone number or other personal details.</p>
+        <p class="note">This opens your email app or WhatsApp with your message ready, and you press send there. Nothing goes through Hiring Tracker.</p>
         <p class="err" id="fbErr" role="alert" hidden>Please write a few words first.</p>
-        <div class="actions"><button type="submit" class="btn primary">Send on GitHub</button></div>
-      </form>
-      <p>${ext(REPO + "/issues", "See earlier reports and ideas on GitHub")}</p>`,
+        <div class="actions"><button type="submit" class="btn primary" id="fbSend">Open email</button></div>
+      </form>`,
     privacy: `
       <h2>Your privacy</h2>
       <p class="sub">Hiring Tracker has no accounts, no ads and no tracking. Here is exactly what happens to your information.</p>
@@ -89,6 +95,7 @@
       <h3>Who else is involved</h3>
       <ul class="info-list">
         <li><b>Cloudflare</b> runs the app and its AI. Like any website host, it keeps short technical logs for a few days, such as the address of each request (which includes your search words) and error messages. We use them only to fix problems.</li>
+        <li><b>When you contact us</b> by email or WhatsApp, your message goes from your own email or WhatsApp account, and that service's own privacy rules apply. We use it only to answer you.</li>
         <li><b>Google Fonts</b> provides the app's fonts, so Google sees your IP address when the page loads.</li>
       </ul>
       <h3>Delete your data</h3>
@@ -107,7 +114,8 @@
         <li><b>Changes.</b> We may change or stop Hiring Tracker, and update these terms. The date below shows the latest version.</li>
       </ul>
       <p class="note">Last updated 24 December 2026.</p>`,
-    issueTitle: { Problem: "Problem", Complaint: "Complaint", Idea: "Idea", Question: "Question" },
+    send: { email: "Open email", whatsapp: "Open WhatsApp" },
+    topic: { Problem: "A problem", Complaint: "A complaint", Idea: "An idea", Question: "A question" },
   };
 
   const ar = {
@@ -152,10 +160,15 @@
     contact: `
       <h2>تواصل معنا</h2>
       <p class="sub">وجدت مشكلة، أو لديك شكوى، أو فكرة تجعل متتبع التوظيف أفضل؟ نقرأ كل رسالة.</p>
-      <h3>البريد الإلكتروني</h3>
-      <p>راسلنا على ${mail}. البريد خاص، لذلك هو الأنسب للشكاوى أو لأي أمر شخصي.</p>
-      <h3>أو أرسلها على GitHub</h3>
+      <h3>راسلنا</h3>
+      <p>راسلنا على ${mail} أو على واتساب ${wa}. كلاهما خاص، لذلك يناسبان الشكاوى أو أي أمر شخصي.</p>
+      <h3>أو استخدم هذا النموذج</h3>
       <form class="info-form" id="feedbackForm">
+        <fieldset class="send-via">
+          <legend>أرسلها عبر</legend>
+          <label><input type="radio" name="fbVia" value="email" checked> البريد الإلكتروني</label>
+          <label><input type="radio" name="fbVia" value="whatsapp"> واتساب</label>
+        </fieldset>
         <label for="fbType">موضوع رسالتك</label>
         <select id="fbType">
           <option value="Problem">شيء لا يعمل</option>
@@ -165,11 +178,10 @@
         </select>
         <label for="fbText">رسالتك</label>
         <textarea id="fbText" rows="5" maxlength="3000" placeholder="أخبرنا بما حدث، أو بما تريده."></textarea>
-        <p class="note">يفتح هذا صفحة جديدة على GitHub وفيها رسالتك. تحتاج إلى حساب GitHub مجاني لإرسالها، والمنشورات على GitHub عامة، لذلك لا تكتب سيرتك أو رقم هاتفك أو أي بيانات شخصية.</p>
+        <p class="note">يفتح هذا تطبيق البريد أو واتساب وفيه رسالتك جاهزة، ثم تضغط إرسال هناك. لا يمر شيء عبر متتبع التوظيف.</p>
         <p class="err" id="fbErr" role="alert" hidden>اكتب بضع كلمات أولاً.</p>
-        <div class="actions"><button type="submit" class="btn primary">أرسل على GitHub</button></div>
-      </form>
-      <p>${ext(REPO + "/issues", "اطّلع على البلاغات والأفكار السابقة على GitHub")}</p>`,
+        <div class="actions"><button type="submit" class="btn primary" id="fbSend">افتح البريد</button></div>
+      </form>`,
     privacy: `
       <h2>خصوصيتك</h2>
       <p class="sub">متتبع التوظيف بدون حسابات وبدون إعلانات وبدون تتبّع. هذا بالضبط ما يحدث لمعلوماتك.</p>
@@ -191,6 +203,7 @@
       <h3>من يشارك أيضاً</h3>
       <ul class="info-list">
         <li><b>Cloudflare</b> تشغّل التطبيق والذكاء الاصطناعي. وكأي جهة استضافة، تحتفظ بسجلات تقنية قصيرة لبضعة أيام، مثل عنوان كل طلب (ويتضمن كلمات بحثك) ورسائل الأخطاء. نستخدمها فقط لإصلاح المشاكل.</li>
+        <li><b>عند التواصل معنا</b> بالبريد أو واتساب، تُرسل رسالتك من حسابك أنت، وتنطبق عليها قواعد الخصوصية لتلك الخدمة. نستخدمها فقط للرد عليك.</li>
         <li><b>Google Fonts</b> توفّر خطوط التطبيق، لذلك ترى Google عنوان IP الخاص بك عند تحميل الصفحة.</li>
       </ul>
       <h3>احذف بياناتك</h3>
@@ -209,8 +222,9 @@
         <li><b>التغييرات.</b> قد نغيّر متتبع التوظيف أو نوقفه، أو نحدّث هذه الشروط. التاريخ أدناه يبيّن آخر نسخة.</li>
       </ul>
       <p class="note">آخر تحديث: 24 ديسمبر 2026.</p>`,
-    issueTitle: { Problem: "Problem", Complaint: "Complaint", Idea: "Idea", Question: "Question" },
+    send: { email: "افتح البريد", whatsapp: "افتح واتساب" },
+    topic: { Problem: "مشكلة", Complaint: "شكوى", Idea: "فكرة", Question: "سؤال" },
   };
 
-  globalThis.HT_INFO = { en, ar, REPO };
+  globalThis.HT_INFO = { en, ar, REPO, EMAIL, WHATSAPP };
 })();

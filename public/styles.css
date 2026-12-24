@@ -584,6 +584,15 @@ html[lang="ar"] .info-tab { font-family: var(--ar); }
 .info-form textarea { resize: vertical; min-height: 120px; }
 .info-form select:focus, .info-form textarea:focus { outline: 2px solid var(--blue); outline-offset: 1px; }
 .info-body .actions { margin-top: 6px; }
+.send-via { display: flex; flex-wrap: wrap; gap: 8px; border: 0; padding: 0; margin: 0 0 6px; }
+.send-via legend { font-weight: 600; font-size: 0.95rem; padding: 0; margin-bottom: 8px; }
+.info-form .send-via label {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--card); font-weight: 600;
+}
+.send-via input { accent-color: var(--blue); width: 18px; height: 18px; margin: 0; }
+.send-via label:has(input:checked) { border-color: var(--blue); background: var(--blue-soft); }
+.send-via label:has(input:focus-visible) { outline: 2px solid var(--blue); outline-offset: 2px; }
 @media (max-width: 600px) {
   .info-body .actions { position: static; margin: 10px 0 0; padding: 0; background: none; backdrop-filter: none; border: 0; }
   .info-body .actions .btn { flex: 1; }
