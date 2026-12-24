@@ -333,6 +333,57 @@ function relabelLists() {
 /* ------------------------------------------------------------------ */
 /* Navigation                                                          */
 /* ------------------------------------------------------------------ */
+/* Every screen change is a browser history entry, so the Back button on each screen,
+   the browser's back button and a phone's back gesture all go to the screen before. */
+let curScreen = { v: "landing" };
+let restoring = false;
+const sameScreen = (a, b) => Boolean(a && b && a.v === b.v && (a.step || 0) === (b.step || 0));
+function record(s) {
+  curScreen = s;
+  if (restoring) return;
+  const now = history.state && history.state.ht;
+  if (sameScreen(now, s)) return;
+  const d = now ? (history.state.d || 0) + 1 : 0;
+  try { if (now) history.pushState({ ht: s, d }, ""); else history.replaceState({ ht: s, d: 0 }, ""); } catch { /* ignore */ }
+}
+function renderScreen(s) {
+  restoring = true;
+  try {
+    if (s.v === "choose") showChoose();
+    else if (s.v === "finder") showFinder();
+    else if (s.v === "tracker") showTracker();
+    else if (s.v === "app") go(s.step || 1);
+    else showLanding();
+  } finally { restoring = false; }
+}
+/** The screen to go back to when there is no earlier history entry (for example after a reload). */
+function parentOf(s) {
+  if (s.v === "app" && s.step === 3) return { v: "app", step: 2 };
+  if (s.v === "choose") return { v: "landing" };
+  return s.v === "landing" ? null : { v: "choose" };
+}
+function goBack() {
+  if (state.busy) return;
+  if (history.state && history.state.ht && history.state.d > 0) { history.back(); return; }
+  const to = parentOf(curScreen);
+  if (!to) return;
+  renderScreen(to);
+  try { history.replaceState({ ht: curScreen, d: 0 }, ""); } catch { /* ignore */ }
+}
+window.addEventListener("popstate", (e) => {
+  const open = [...document.querySelectorAll("dialog[open]")];
+  const s = e.state && e.state.ht;
+  if (open.length || state.busy || !s) {
+    // Back while a window is open only closes it; while writing, stay on the screen.
+    open.forEach((d) => d.close());
+    if (s || open.length || state.busy) { try { history.pushState({ ht: curScreen, d: (e.state && e.state.d || 0) + 1 }, ""); } catch { /* ignore */ } }
+    return;
+  }
+  if (sameScreen(s, curScreen)) return;
+  renderScreen(s);
+});
+document.addEventListener("click", (e) => { if (e.target.closest("[data-back]")) goBack(); });
+
 function showLanding() {
   $("landing").hidden = false;
   $("finderBtn").hidden = true; // one way in from the first page: Get started
@@ -340,6 +391,7 @@ function showLanding() {
   $("app").hidden = true;
   $("tracker").hidden = true;
   $("finder").hidden = true;
+  record({ v: "landing" });
   window.scrollTo(0, 0);
 }
 
@@ -361,6 +413,8 @@ function go(step) {
     b.disabled = (n === 2 && !hasCv()) || (n === 3 && !state.result) || state.busy;
     if (n === step) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
   });
+  document.querySelectorAll("[data-back]").forEach((b) => { b.disabled = state.busy; });
+  record({ v: "app", step });
   window.scrollTo({ top: 0, behavior: "smooth" });
   if (step === 2) setTimeout(() => { if (!$("jobText").value) $("jobText").focus({ preventScroll: true }); }, 50);
 }
@@ -958,6 +1012,7 @@ function showChoose() {
   $("chooseSub").textContent = t(hasCv() ? "chooseSub" : "chooseSubNoCv");
   $("chooseNeed").hidden = hasCv();
   $("finderBtn").hidden = false;
+  record({ v: "choose" });
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 $("chooseFind").addEventListener("click", showFinder);
@@ -978,6 +1033,7 @@ function showTracker() {
   $("finder").hidden = true;
   $("tracker").hidden = false;
   renderTracker();
+  record({ v: "tracker" });
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -1130,6 +1186,7 @@ function showFinder() {
   $("tracker").hidden = true;
   $("finder").hidden = false;
   $("finderCvHint").hidden = hasCv();
+  record({ v: "finder" });
   const prof = profileForCv();
   if (prof && !$("titleChips").childElementCount) renderTitleChips(prof.titles);
   if (!$("findQ").value && prof) $("findQ").value = prof.titles[0] || "";
